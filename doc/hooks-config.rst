@@ -275,6 +275,50 @@ one) and at least some that are part of ``gstreamer-plugins-base``.
    build GStreamer.
 
 
+QtQml hooks
+-----------
+
+By default, the ``PyQt6.QtQml`` and ``PySide6.QtQml`` hooks collect all
+QML modules and dependencies, so a bundled QtQuick application will generally
+work out of the box without requiring additional configuration.
+
+In some cases, you may want to limit the collected QML modules to exclude
+the ones that are not needed for your application, to reduce the size of the
+bundle, or for excluding modules with an incompatible license.
+
+**Hook identifiers:** ``PyQt6.QtQml`` and ``PySide6.QtQml``
+
+**Options**
+
+ * ``include_qml_modules`` [*list of strings*]: Modules to include.
+   If specified, none of the modules not listed here will be included.
+
+ * ``exclude_qml_modules`` [*list of strings*]: Modules to exclude.
+   If specified, modules listed here will be excluded, even if they were pulled in via include.
+
+ * ``exclude_plugins`` [*list of strings*]: Qt QML plugins to exclude.
+
+**Example**
+
+Include all of ``QtQuick`` except ``QtQuick.Timeline``. Exclude the ``qmltooling`` plugin as well,
+which is not needed for deployed applications and might pull in additional dependencies:
+
+.. code-block:: python
+
+    a = Analysis(
+        ["my-qtquick-app.py"],
+        ...,
+        hooksconfig={
+            "PySide6.QtQml": {
+                "exclude_plugins": ["qmltooling"],
+                "include_qml_modules": ["QtQuick"],
+                "exclude_qml_modules": ["QtQuick.Timeline"],
+            },
+        },
+        ...,
+    )
+
+
 Matplotlib hooks
 ----------------
 
