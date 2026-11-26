@@ -20,9 +20,6 @@ import pytest
 from PyInstaller import compat
 from PyInstaller.utils.tests import create_symlink, onefile_only
 
-# Directory with testing modules used in some tests.
-_MODULES_DIR = pathlib.Path(__file__).parent / 'modules'
-
 
 # Test that in python 3.11 and later, sys._stdlib_dir is set and that python-frozen modules have __file__ attribute.
 @pytest.mark.skipif(not compat.is_py311, reason="applicable only to python >= 3.11")
@@ -189,9 +186,9 @@ def test_onefile_cleanup_symlinked_dir(pyi_builder, tmp_path):
 
 
 # Test that single-file metadata (as commonly found in Debian/Ubuntu packages) is properly collected by copy_metadata().
-def test_single_file_metadata(pyi_builder):
+def test_single_file_metadata(pyi_builder, modules_dir):
     # Add directory containing the my-test-package metadata to search path
-    extra_path = _MODULES_DIR / "pyi_single_file_metadata"
+    extra_path = modules_dir / "pyi_single_file_metadata"
 
     pyi_builder.test_source(
         """
@@ -268,8 +265,8 @@ def test_bundled_shell_script(pyi_builder, tmp_path):
 
 # Test the bytecode optimization settings (either implicit via python interpreter options or explicit via the new
 # optimize option).
-def _test_optimization(pyi_builder, level, tmp_path, pyi_args):
-    extra_path = _MODULES_DIR / "pyi_optimization"
+def _test_optimization(pyi_builder, level, tmp_path, pyi_args, modules_dir):
+    extra_path = modules_dir / "pyi_optimization"
     results_filename = tmp_path / "results.json"
 
     pyi_args = ["--path", str(extra_path), *pyi_args]
@@ -302,20 +299,20 @@ def _test_optimization(pyi_builder, level, tmp_path, pyi_args):
 
 
 @pytest.mark.parametrize('level', [0, 1, 2], ids=["unspecified", "O", "OO"])
-def test_optimization_via_python_option(pyi_builder, level, tmp_path):
+def test_optimization_via_python_option(pyi_builder, level, tmp_path, modules_dir):
     pyi_args = level * ["--python", "O"]
 
     # If no "--python O" flags are supplied, the optimization level is set to `sys.flags.optimize`.
     if not pyi_args:
         level = sys.flags.optimize
 
-    _test_optimization(pyi_builder, level, tmp_path, pyi_args)
+    _test_optimization(pyi_builder, level, tmp_path, pyi_args, modules_dir)
 
 
 @pytest.mark.parametrize('level', [0, 1, 2])
-def test_optimization_via_optimize_option(pyi_builder, level, tmp_path):
+def test_optimization_via_optimize_option(pyi_builder, level, tmp_path, modules_dir):
     pyi_args = ["--optimize", str(level)]
-    _test_optimization(pyi_builder, level, tmp_path, pyi_args)
+    _test_optimization(pyi_builder, level, tmp_path, pyi_args, modules_dir)
 
 
 # Test that runpy.run_path() in frozen application can run a bundled python script file. See #8767.

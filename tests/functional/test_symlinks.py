@@ -93,67 +93,67 @@ def _create_data(tmp_path, orig_filename, link_filename):
     [
         # Collect both symbolic link and file
         (
-            ('orig_file.txt',),
-            ('linked_file.txt',),
+            'orig_file.txt',
+            'linked_file.txt',
             [('orig_file.txt', 'data'), ('linked_file.txt', 'data')],
             ['samedir'],
         ),
         # Same as above, except that we collect the whole data directory instead of individual files
         (
-            ('orig_file.txt',),
-            ('linked_file.txt',),
+            'orig_file.txt',
+            'linked_file.txt',
             [(None, 'data')],
             ['samedir'],
         ),
         # Collect only symbolic link
         (
-            ('orig_file.txt',),
-            ('linked_file.txt',),
+            'orig_file.txt',
+            'linked_file.txt',
             [('linked_file.txt', 'data')],
             ['samedir', '--link-only'],
         ),
         # Collect symbolic link and original file, but place the latter somewhere else (this should effectively be the
         # same as 'link-only' scenario)
         (
-            ('orig_file.txt',),
-            ('linked_file.txt',),
+            'orig_file.txt',
+            'linked_file.txt',
             [('orig_file.txt', 'data2'), ('linked_file.txt', 'data')],
             ['samedir', '--link-only'],
         ),
         # Collect symbolic link and original file; collect original multiple times, in original and alternative
         # locations
         (
-            ('orig_file.txt',),
-            ('linked_file.txt',),
+            'orig_file.txt',
+            'linked_file.txt',
             [('orig_file.txt', 'data3'), ('orig_file.txt', 'data'), ('orig_file.txt', 'data2'),
              ('linked_file.txt', 'data')],
             ['samedir'],
         ),
         # Symbolic link pointing to a subdirectory; collect whole data directory
         (
-            (os.path.join('subdir', 'orig_file.txt'),),
-            ('linked_file.txt',),
+            os.path.join('subdir', 'orig_file.txt'),
+            'linked_file.txt',
             [(None, 'data')],
             ['subdir'],
         ),
         # Symbolic link pointing to a subdirectory; collect only symbolic link
         (
-            (os.path.join('subdir', 'orig_file.txt'),),
-            ('linked_file.txt',),
+            os.path.join('subdir', 'orig_file.txt'),
+            'linked_file.txt',
             [('linked_file.txt', 'data')],
             ['subdir', '--link-only'],
         ),
         # Symbolic link pointing to a parent directory; collect whole data directory
         (
-            ('orig_file.txt',),
-            (os.path.join('subdir', 'linked_file.txt'),),
+            'orig_file.txt',
+            os.path.join('subdir', 'linked_file.txt'),
             [(None, 'data')],
             ['parentdir'],
         ),
         # Symbolic link pointing to a parent directory; collect only symbolic link
         (
-            ('orig_file.txt',),
-            (os.path.join('subdir', 'linked_file.txt'),),
+            'orig_file.txt',
+            os.path.join('subdir', 'linked_file.txt'),
             [(os.path.join('subdir', 'linked_file.txt'), os.path.join('data', 'subdir'))],
             ['parentdir', '--link-only'],
         ),
@@ -172,7 +172,7 @@ def _create_data(tmp_path, orig_filename, link_filename):
 )
 def test_symlinks__collect(tmp_path, script_dir, pyi_builder, orig_file, link_file, add_data, app_args):
     # Create test data
-    _create_data(tmp_path, *orig_file, *link_file)
+    _create_data(tmp_path, orig_file, link_file)
 
     # Generate --add-data arguments; a `None` source means the whole data directory
     data_dir = tmp_path / 'data'

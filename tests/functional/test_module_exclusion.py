@@ -9,17 +9,12 @@
 # SPDX-License-Identifier: (GPL-2.0-or-later WITH Bootloader-exception)
 #-----------------------------------------------------------------------------
 
-import pathlib
-
 import pytest
 
 from PyInstaller.utils.tests import importorskip, requires
 
 # Run the tests here in onedir mode only - onefile offers no additional insights in this context.
 pytestmark = pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
-
-# Directory with testing modules used in some tests.
-_MODULES_DIR = pathlib.Path(__file__).parent / 'modules'
 
 
 # Test module exclusion; ensure that excluded modules are not collected. When exclusion is performed via hooks, also
@@ -31,12 +26,12 @@ _MODULES_DIR = pathlib.Path(__file__).parent / 'modules'
         pytest.param(True, True, id='args-and-hooks'),
     )
 )
-def test_module_exclusion(exclude_args, exclude_hooks, pyi_builder):
-    pyi_args = ['--paths', str(_MODULES_DIR / 'pyi_module_exclusion' / 'modules')]
+def test_module_exclusion(exclude_args, exclude_hooks, pyi_builder, modules_dir):
+    pyi_args = ['--paths', str(modules_dir / 'pyi_module_exclusion' / 'modules')]
     if exclude_args:
         pyi_args += ['--exclude', 'mymodule_feature2', '--exclude', 'mymodule_feature3']
     if exclude_hooks:
-        pyi_args += ['--additional-hooks-dir', str(_MODULES_DIR / 'pyi_module_exclusion' / 'hooks')]
+        pyi_args += ['--additional-hooks-dir', str(modules_dir / 'pyi_module_exclusion' / 'hooks')]
 
     pyi_builder.test_source(
         """
@@ -61,12 +56,12 @@ def test_module_exclusion(exclude_args, exclude_hooks, pyi_builder):
 # the subpackage is referred from external source (e.g., user's program), then it should be collected and the exclusion
 # rule from the top-level package hook should not block collection of submodules from that subpackage.
 @pytest.mark.parametrize("with_reference", [False, True], ids=["noref", "ref"])
-def test_subpackage_exclusion(pyi_builder, with_reference):
+def test_subpackage_exclusion(pyi_builder, with_reference, modules_dir):
     pyi_args = [
         '--paths',
-        str(_MODULES_DIR / 'pyi_excluded_subpackage' / 'modules'),
+        str(modules_dir / 'pyi_excluded_subpackage' / 'modules'),
         '--additional-hooks-dir',
-        str(_MODULES_DIR / 'pyi_excluded_subpackage' / 'hooks'),
+        str(modules_dir / 'pyi_excluded_subpackage' / 'hooks'),
     ]
 
     if with_reference:
@@ -143,8 +138,8 @@ def test_missing_relative_import_collects_unrelated_top_level_module(pyi_builder
 
 # Test that various forms of relative imports are properly caught by the module exclusion.
 @pytest.mark.parametrize('exclude', [False, True], ids=["baseline", "exclude"])
-def test_excluded_relative_imports(pyi_builder, exclude):
-    extra_path = _MODULES_DIR / "pyi_excluded_relative_imports"
+def test_excluded_relative_imports(pyi_builder, exclude, modules_dir):
+    extra_path = modules_dir / "pyi_excluded_relative_imports"
     hooks_dir = extra_path / 'hooks'
 
     pyi_args = ['--paths', str(extra_path)]
