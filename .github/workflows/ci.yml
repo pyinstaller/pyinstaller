@@ -33,6 +33,7 @@ jobs:
       matrix:
         python-version: ['3.8', '3.9', '3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
         os: ['windows-latest', 'ubuntu-24.04', 'macos-15-intel', 'macos-15']
+        architecture: ['']
         # Split macOS workflows between macos-15-intel (x86_64) and macos-15 (arm64)
         # runners to cover both architectures without running all combinations.
         exclude:
@@ -52,6 +53,10 @@ jobs:
             os: 'macos-15-intel'
           - python-version: '3.15'
             os: 'macos-15-intel'
+        include:
+          - python-version: '3.8'
+            os: 'windows-latest'
+            architecture: x86
       fail-fast: false
     steps:
       - name: Checkout PyInstaller code
@@ -62,6 +67,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           check-latest: true
+          architecture: ${{ matrix.architecture }}
 
       - name: Install apt packages
         if: startsWith(matrix.os, 'ubuntu')
