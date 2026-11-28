@@ -10,20 +10,16 @@
 #-----------------------------------------------------------------------------
 
 import os
-import pathlib
 
 import pytest
 
 from PyInstaller.compat import exec_python_rc
 from PyInstaller.utils.tests import importable, xfail, onedir_only, onefile_only
 
-# Directory with testing modules used in some tests.
-_MODULES_DIR = pathlib.Path(__file__).parent / 'modules'
-
 
 # Tests for pkgutil.get_data().
-def test_pkgutil_get_data(pyi_builder):
-    add_data_arg = f"{_MODULES_DIR / 'pkg3' / 'sample-data.txt'}:pkg3"
+def test_pkgutil_get_data(pyi_builder, modules_dir):
+    add_data_arg = f"{modules_dir / 'pkg3' / 'sample-data.txt'}:pkg3"
     pyi_builder.test_source(
         """
             import pkgutil
@@ -44,8 +40,8 @@ def test_pkgutil_get_data(pyi_builder):
 
 
 @xfail(reason='Our import mechanism returns the wrong loader-class for __main__.')
-def test_pkgutil_get_data__main__(pyi_builder):
-    add_data_arg = f"{_MODULES_DIR / 'pkg3' / 'sample-data.txt'}:pkg3"
+def test_pkgutil_get_data__main__(pyi_builder, modules_dir):
+    add_data_arg = f"{modules_dir / 'pkg3' / 'sample-data.txt'}:pkg3"
     pyi_builder.test_source(
         """
         import pkgutil
@@ -161,9 +157,9 @@ def test_pkgutil_iter_modules_resolve_pkg_path(script_dir, tmp_path, pyi_builder
 # are cross-linked between them on file level.
 @pytest.mark.darwin
 @onedir_only
-def test_pkgutil_iter_modules_macos_app_bundle(script_dir, tmp_path, pyi_builder, monkeypatch):
-    pathex = _MODULES_DIR / 'pyi_pkgutil_itermodules' / 'package'
-    hooks_dir = _MODULES_DIR / 'pyi_pkgutil_itermodules' / 'hooks'
+def test_pkgutil_iter_modules_macos_app_bundle(script_dir, tmp_path, pyi_builder, monkeypatch, modules_dir):
+    pathex = modules_dir / 'pyi_pkgutil_itermodules' / 'package'
+    hooks_dir = modules_dir / 'pyi_pkgutil_itermodules' / 'hooks'
     package = 'mypackage'
 
     # Full path to test script
