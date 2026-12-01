@@ -1,4 +1,0 @@
-Allow a ``DEST_DIR`` whose name merely starts with two dots (for example,
-``..hidden``) in ``--add-data``, ``--add-binary`` and the ``datas`` and
-``binaries`` lists; only paths that really point outside of the application's
-top-level directory are rejected.
