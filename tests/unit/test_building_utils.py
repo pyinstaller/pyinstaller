@@ -83,6 +83,20 @@ def test_format_binaries_and_datas_basic(tmp_path):
     assert res == expected
 
 
+def test_format_binaries_and_datas_dest_dir_starting_with_dots(tmp_path):
+    # A DEST_DIR whose name merely starts with two dots is an ordinary directory inside the application's top-level
+    # directory; only paths that actually climb out of it (".." or "../x") must be rejected.
+    src = tmp_path / 'file.txt'
+    src.write_text('data')
+
+    res = utils.format_binaries_and_datas([(str(src), '..hidden')], str(tmp_path))
+    assert res == {(os.path.join('..hidden', 'file.txt'), str(src))}
+
+    for dest_dir in ('..', os.path.join('..', 'outside'), os.path.join('sub', '..', '..', 'outside')):
+        with pytest.raises(utils.InvalidSrcDestTupleError):
+            utils.format_binaries_and_datas([(str(src), dest_dir)], str(tmp_path))
+
+
 def test_format_binaries_and_datas_with_bracket(tmp_path):
     # See issue #2314: the filename contains brackets which are interpreted by glob().
     DATAS = (
