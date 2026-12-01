@@ -485,7 +485,8 @@ def format_binaries_and_datas(binaries_or_datas, workingdir=None):
         # application's top-level directory.
         if os.path.isabs(trg_root_dir):
             raise InvalidSrcDestTupleError((src_root_path_or_glob, trg_root_dir), "DEST_DIR must be a relative path!")
-        if os.path.normpath(trg_root_dir).startswith('..'):
+        normalized_trg_root_dir = os.path.normpath(trg_root_dir)
+        if normalized_trg_root_dir == os.pardir or normalized_trg_root_dir.startswith(os.pardir + os.sep):
             raise InvalidSrcDestTupleError(
                 (src_root_path_or_glob, trg_root_dir),
                 "DEST_DIR must not point outside of application's top-level directory!",
