@@ -222,6 +222,19 @@ with the system program.
 See also: :ref:`launching external programs`
 
 
+Python's ``site`` module
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+The bootloader starts the bundled Python interpreter with automatic import
+of the :mod:`site` module disabled, as when running ``python -S``.
+This skips the usual processing of ``.pth`` files in site-packages directories
+and the startup imports of ``sitecustomize`` and ``usercustomize``.
+
+The ``exit()`` and ``quit()`` helpers that :mod:`site` normally adds for
+interactive use are therefore unavailable by default. To exit a script,
+use :func:`sys.exit` after importing ``sys``.
+
+
 .. include:: _common_definitions.txt
 
 .. Emacs config:
