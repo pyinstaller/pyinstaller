@@ -1,0 +1,2 @@
+Explain why ``exit()`` and ``quit()`` are unavailable by default in frozen
+applications and how to use ``sys.exit()`` in scripts.
