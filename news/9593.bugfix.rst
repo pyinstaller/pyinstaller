@@ -1,0 +1,1 @@
+Prevent ``pyi-makespec`` from overwriting an input file when it is also the generated spec file.
