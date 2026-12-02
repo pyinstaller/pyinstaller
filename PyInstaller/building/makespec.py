@@ -699,6 +699,16 @@ def main(
     if not os.path.exists(specpath):
         os.makedirs(specpath)
 
+    # Do not truncate an input file when it is also the spec file we are about to write.
+    specfnm = os.path.join(specpath, name + '.spec')
+    for script in scripts:
+        try:
+            same_file = os.path.samefile(specfnm, script)
+        except FileNotFoundError:
+            continue
+        if same_file:
+            raise SystemExit(f'ERROR: Spec file {specfnm!r} would overwrite input {script!r}.')
+
     # Handle additional EXE options.
     exe_options = ''
     if version_file:
@@ -862,7 +872,6 @@ def main(
     }
 
     # Write down .spec file to filesystem.
-    specfnm = os.path.join(specpath, name + '.spec')
     with open(specfnm, 'w', encoding='utf-8') as specfile:
         if onefile:
             specfile.write(onefiletmplt % d)

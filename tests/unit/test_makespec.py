@@ -11,10 +11,12 @@
 
 import os
 import argparse
+import sys
 
 import pytest
 
 from PyInstaller.building import makespec
+from PyInstaller.utils.cliutils.makespec import run as run_makespec
 
 
 def test_add_data(capsys):
@@ -48,3 +50,19 @@ def test_add_data(capsys):
     options = parser.parse_args(["--add-data=a:b", "--add-data=c:d", "--add-binary=e:f"])
     assert options.datas == [("a", "b"), ("c", "d")]
     assert options.binaries == [("e", "f")]
+
+
+def test_makespec_does_not_overwrite_input(tmp_path, monkeypatch):
+    """
+    Passing an existing spec file to pyi-makespec must not overwrite the input file.
+    """
+    spec_file = tmp_path / 'app.spec'
+    original = b'# Custom build settings\n'
+    spec_file.write_bytes(original)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, 'argv', ['pyi-makespec', '--specpath', str(tmp_path), spec_file.name])
+
+    with pytest.raises(SystemExit, match='would overwrite input'):
+        run_makespec()
+
+    assert spec_file.read_bytes() == original
