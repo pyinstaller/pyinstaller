@@ -1,0 +1,3 @@
+Speed up the modulegraph analysis by replacing the use of
+``dis.get_instructions()`` in bytecode scan with custom/optimized
+implementation of instruction unpacking.
