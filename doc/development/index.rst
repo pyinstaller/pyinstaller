@@ -14,6 +14,7 @@ Development Guide
    git
    coding-conventions
    testing
+   bisecting
    commit-messages
    documentation
    pull-requests
