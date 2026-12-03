@@ -1,0 +1,1 @@
+Document how to use ``git bisect`` to find the change that broke an application.
