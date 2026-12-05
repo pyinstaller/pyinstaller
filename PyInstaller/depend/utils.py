@@ -172,7 +172,7 @@ def _resolveCtypesImports(cbinaries):
     >>> _resolveCtypesImports(['libgs.so'])
     [(libgs.so', ''/usr/lib/libgs.so', 'BINARY')]
     """
-    from ctypes.util import find_library
+    import ctypes.util
 
     from PyInstaller.config import CONF
 
@@ -206,29 +206,27 @@ def _resolveCtypesImports(cbinaries):
         try:
             # There is an issue with find_library() where it can run into errors trying to locate the library. See
             # #5734.
-            cpath = find_library(os.path.splitext(cbin)[0])
+            cpath = ctypes.util.find_library(os.path.splitext(cbin)[0])
         except FileNotFoundError:
             # In these cases, find_library() should return None.
             cpath = None
-        if compat.is_unix or compat.is_cygwin:
-            # CAVEAT: find_library() is not the correct function. ctype's documentation says that it is meant to resolve
-            # only the filename (as a *compiler* does) not the full path. Anyway, it works well enough on Windows and
-            # macOS. On Linux, we need to implement more code to find out the full path.
-            if cpath is None:
-                cpath = cbin
-            # "man ld.so" says that we should first search LD_LIBRARY_PATH and then the ldcache.
-            for d in compat.getenv(envvar, '').split(os.pathsep):
-                if os.path.isfile(os.path.join(d, cpath)):
-                    cpath = os.path.join(d, cpath)
-                    break
-            else:
-                if LDCONFIG_CACHE is None:
-                    load_ldconfig_cache()
-                if cpath in LDCONFIG_CACHE:
-                    cpath = LDCONFIG_CACHE[cpath]
-                    assert os.path.isfile(cpath)
-                else:
-                    cpath = None
+
+        # CAVEAT: find_library() is not the correct function. ctype's documentation says that it is meant to resolve
+        # only the filename (as a *compiler* does) not the full path. Anyway, it works well enough on Windows and
+        # macOS. On other platforms, we need to implement more code to find out the full path.
+        if compat.is_cygwin:
+            # On cygwin, we simply search the search paths in PATH.
+            from PyInstaller.depend.bindepend import _resolve_library_path_in_search_paths
+            search_paths = compat.getenv(envvar, '').split(os.pathsep)
+            cpath = _resolve_library_path_in_search_paths(cpath or cbin, search_paths)
+        elif compat.is_unix:
+            # Use the _resolve_library_path_unix() helper from bindepend, which has the following search semantics:
+            #  - first, it checks LD_LIBRARY_PATH (or equivalent)
+            #  - then it looks in ldconfig cache, if available
+            #  - falls back to searching standard system/platform defined library directories
+            from PyInstaller.depend.bindepend import _resolve_library_path_unix
+            cpath = _resolve_library_path_unix(cpath or cbin)
+
         if cpath is None:
             # Skip warning message if cbin (basename of library) is ignored. This prevents messages like:
             # 'W: library kernel32.dll required via ctypes not found'
