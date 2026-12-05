@@ -1,0 +1,2 @@
+Update splash screen for compatibility with Tcl/Tk 9.1 (removal of
+``Tcl_GetString()`` symbol from the shared library).

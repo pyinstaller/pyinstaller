@@ -152,7 +152,7 @@ static int _pyi_dylib_tcltk_import_tcl_symbols(struct DYLIB_TCLTK *dylib)
     _IMPORT_FUNCTION(Tcl_SetVar2)
     _IMPORT_FUNCTION(Tcl_UnsetVar2)
     _IMPORT_FUNCTION(Tcl_CreateObjCommand)
-    _IMPORT_FUNCTION(Tcl_GetString)
+    _IMPORT_FUNCTION(Tcl_GetStringFromObj)
     if (dylib->tcl_major >= 9) {
         _IMPORT_FUNCTION_EX(Tcl_NewStringObj, Tcl_NewStringObj_9)
         _IMPORT_FUNCTION_EX(Tcl_NewByteArrayObj, Tcl_NewByteArrayObj_9)
