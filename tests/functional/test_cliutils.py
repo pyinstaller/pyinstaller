@@ -29,6 +29,21 @@ def test_maskespec_basic(tmp_path, monkeypatch):
     assert 'Analysis' in spec_text
 
 
+def test_makespec_rejects_log_level(tmp_path, monkeypatch, capsys):
+    # pyi-makespec writes its result to stdout and does not use the build logger.
+    py_file = tmp_path / 'empty.py'
+    py_file.touch()
+    monkeypatch.setattr('sys.argv', ['pyi-makespec', '--log-level', 'ERROR', str(py_file)])
+    monkeypatch.setattr('PyInstaller.building.makespec.DEFAULT_SPECPATH', str(tmp_path))
+
+    with pytest.raises(SystemExit) as exc:
+        makespec.run()
+
+    assert exc.value.code == 2
+    assert 'unrecognized arguments: --log-level' in capsys.readouterr().err
+    assert not (tmp_path / 'empty.spec').exists()
+
+
 def test_makespec_splash(tmp_path, monkeypatch):
     py_file = tmp_path / 'with_splash.py'
     py_file.touch()
