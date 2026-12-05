@@ -29,7 +29,7 @@ bool pyi_path_dirname(char *result, const char *path);
 char *pyi_path_join(char *result, const char *path1, const char *path2);
 /* TODO implement. */
 /* void *pyi_path_abspath(char *result, const char *path); */
-int pyi_path_exists(char *path);
+int pyi_path_exists(const char *path);
 
 bool pyi_path_is_symlink(const char *path);
 

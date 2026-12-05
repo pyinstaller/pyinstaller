@@ -157,7 +157,7 @@ pyi_path_join(char *result, const char *path1, const char *path2)
 }
 
 int
-pyi_path_exists(char * path)
+pyi_path_exists(const char * path)
 {
 #ifdef _WIN32
     wchar_t wpath[PYI_PATH_MAX + 1];
