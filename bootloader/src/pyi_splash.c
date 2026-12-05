@@ -68,7 +68,7 @@ static Tcl_ThreadCreateProc _splash_init;
 struct Splash_Event;
 
 
-#define INTERP_ERROR_MSG(dylib_tcltk, interp) (dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(interp)))
+#define INTERP_ERROR_MSG(dylib_tcltk, interp) (dylib_tcltk->Tcl_GetStringFromObj(dylib_tcltk->Tcl_GetObjResult(interp), NULL))
 
 
 /*
@@ -953,7 +953,7 @@ _tcl_findLibrary_Command(ClientData clientData, Tcl_Interp *interp, int objc, Tc
     int i;
     PYI_DEBUG("TCL: 'findLibrary' command:\n");
     for (i = 0; i < objc; i++) {
-        const char *arg = dylib_tcltk->Tcl_GetString(objv[i]);
+        const char *arg = dylib_tcltk->Tcl_GetStringFromObj(objv[i], NULL);
         PYI_DEBUG("TCL:  - arg[%i]: %s\n", i, arg);
     }
 #endif
@@ -963,7 +963,7 @@ _tcl_findLibrary_Command(ClientData clientData, Tcl_Interp *interp, int objc, Tc
      * libraries are therefore not supported. We do not check the version
      * of `tk`, since the library packed by PyInstaller at build time is
      * guaranteed to be compatible. */
-    filename = dylib_tcltk->Tcl_GetString(objv[4]);
+    filename = dylib_tcltk->Tcl_GetStringFromObj(objv[4], NULL);
     if (strncmp(filename, "tk.tcl", 64) == 0) {
         if (_is_zipfs_path(splash->tk_modules_dir)) {
             /* zipfs uses POSIX-style separators! */
@@ -1026,14 +1026,14 @@ _tcl_source_Command(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj
 #if defined(LAUNCH_DEBUG)
     PYI_DEBUG("TCL: 'source' command:\n");
     for (i = 0; i < objc; i++) {
-        const char *arg = dylib_tcltk->Tcl_GetString(objv[i]);
+        const char *arg = dylib_tcltk->Tcl_GetStringFromObj(objv[i], NULL);
         PYI_DEBUG("TCL:  - arg[%i]: %s\n", i, arg);
     }
 #endif
 
     /* The filename is always the last (objc-1) parameter passed to the
      * source command. */
-    filename = dylib_tcltk->Tcl_GetString(objv[objc - 1]);
+    filename = dylib_tcltk->Tcl_GetStringFromObj(objv[objc - 1], NULL);
 
     /* Is the given file path a zipfs resource? */
     is_zipfs = _is_zipfs_path(filename);

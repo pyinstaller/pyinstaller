@@ -117,7 +117,11 @@ PYI_EXT_FUNC_PROTO(const char*, Tcl_GetVar2, (Tcl_Interp *, const char *, const 
 PYI_EXT_FUNC_PROTO(const char*, Tcl_SetVar2, (Tcl_Interp *, const char *, const char *, const char *, int))
 PYI_EXT_FUNC_PROTO(int, Tcl_UnsetVar2, (Tcl_Interp *, const char *, const char *, int))
 PYI_EXT_FUNC_PROTO(Tcl_Command, Tcl_CreateObjCommand, (Tcl_Interp *, const char *, Tcl_ObjCmdProc *, ClientData, Tcl_CmdDeleteProc *))
-PYI_EXT_FUNC_PROTO(char *, Tcl_GetString, (Tcl_Obj *))
+/* The second argument to Tcl_GetStringFromObj() is a pointer to 32-bit
+ * integer in Tcl < 9.0 and a pointer to 64-bit integer in Tcl >= 9.0;
+ * in our code, we currently always puss NULL for the second argument,
+ * so type it as a void pointer to avoid having two variants. */
+PYI_EXT_FUNC_PROTO(char *, Tcl_GetStringFromObj, (Tcl_Obj *, void *))
 PYI_EXT_FUNC_PROTO(Tcl_Obj *, Tcl_NewStringObj_8, (const char *, int)) /* Tcl < 9.0: 32-bit length argument */
 PYI_EXT_FUNC_PROTO(Tcl_Obj *, Tcl_NewStringObj_9, (const char *, ptrdiff_t)) /* Tcl >= 9.0: 64-bit length argument */
 PYI_EXT_FUNC_PROTO(Tcl_Obj *, Tcl_NewByteArrayObj_8, (const unsigned char *, int)) /* Tcl < 9.0: 32-bit numBytes argument */
@@ -181,7 +185,7 @@ struct DYLIB_TCLTK
     PYI_EXT_FUNC_ENTRY(Tcl_SetVar2)
     PYI_EXT_FUNC_ENTRY(Tcl_UnsetVar2)
     PYI_EXT_FUNC_ENTRY(Tcl_CreateObjCommand)
-    PYI_EXT_FUNC_ENTRY(Tcl_GetString)
+    PYI_EXT_FUNC_ENTRY(Tcl_GetStringFromObj)
     PYI_EXT_FUNC_ENTRY(Tcl_NewStringObj_8)
     PYI_EXT_FUNC_ENTRY(Tcl_NewStringObj_9)
     PYI_EXT_FUNC_ENTRY(Tcl_NewByteArrayObj_8)
