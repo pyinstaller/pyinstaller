@@ -1,0 +1,4 @@
+(Linux) Fix resolution and collection of shared libraries referenced
+via ``ctypes`` in environments that lack both ``LD_LIBRARY_PATH`` and
+``ldconfig`` cache (for example, latest version of ``termux/termux-docker``
+container).
