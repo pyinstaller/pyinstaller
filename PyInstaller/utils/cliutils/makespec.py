@@ -16,7 +16,6 @@ import argparse
 import os
 
 import PyInstaller.building.makespec
-import PyInstaller.log
 
 try:
     from argcomplete import autocomplete
@@ -29,7 +28,6 @@ except ImportError:
 def generate_parser():
     p = argparse.ArgumentParser()
     PyInstaller.building.makespec.__add_options(p)
-    PyInstaller.log.__add_options(p)
     p.add_argument(
         'scriptname',
         nargs='+',
@@ -41,7 +39,6 @@ def run():
     p = generate_parser()
     autocomplete(p)
     args = p.parse_args()
-    PyInstaller.log.__process_options(p, args)
 
     # Split pathex by using the path separator.
     temppaths = args.pathex[:]
