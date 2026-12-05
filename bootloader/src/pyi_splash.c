@@ -68,6 +68,9 @@ static Tcl_ThreadCreateProc _splash_init;
 struct Splash_Event;
 
 
+#define INTERP_ERROR_MSG(dylib_tcltk, interp) (dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(interp)))
+
+
 /*
  * Check whether given path starts with //zipfs:/ prefix; returns 1 if
  * it does, 0 if it does not.
@@ -892,7 +895,7 @@ _tclInit_Command(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj *c
     if (rc == TCL_OK) {
         PYI_DEBUG("TCL: 'tclInit' command: init.tcl successfully loaded.\n");
     } else {
-        PYI_DEBUG("TCL: 'tclInit' command: init.tcl failed to load with status code %d and message: %s.\n", rc, dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(splash->interp)));
+        PYI_DEBUG("TCL: 'tclInit' command: init.tcl failed to load with status code %d and message: %s.\n", rc, INTERP_ERROR_MSG(dylib_tcltk, splash->interp));
         return rc;
     }
 
@@ -943,13 +946,15 @@ _tcl_findLibrary_Command(ClientData clientData, Tcl_Interp *interp, int objc, Tc
     int rc;
     struct SPLASH_CONTEXT *splash = (struct SPLASH_CONTEXT *)clientData;
     const struct DYLIB_TCLTK *dylib_tcltk = splash->dylib_tcltk;
+    const char *filename;
     char init_script_path[PYI_PATH_MAX];
 
 #if defined(LAUNCH_DEBUG)
     int i;
     PYI_DEBUG("TCL: 'findLibrary' command:\n");
     for (i = 0; i < objc; i++) {
-        PYI_DEBUG("TCL:  - arg[%i]: %s\n", i, dylib_tcltk->Tcl_GetString(objv[i]));
+        const char *arg = dylib_tcltk->Tcl_GetString(objv[i]);
+        PYI_DEBUG("TCL:  - arg[%i]: %s\n", i, arg);
     }
 #endif
 
@@ -958,7 +963,8 @@ _tcl_findLibrary_Command(ClientData clientData, Tcl_Interp *interp, int objc, Tc
      * libraries are therefore not supported. We do not check the version
      * of `tk`, since the library packed by PyInstaller at build time is
      * guaranteed to be compatible. */
-    if (strncmp(dylib_tcltk->Tcl_GetString(objv[4]), "tk.tcl", 64) == 0) {
+    filename = dylib_tcltk->Tcl_GetString(objv[4]);
+    if (strncmp(filename, "tk.tcl", 64) == 0) {
         if (_is_zipfs_path(splash->tk_modules_dir)) {
             /* zipfs uses POSIX-style separators! */
             if (snprintf(init_script_path, PYI_PATH_MAX, "%s/tk.tcl", splash->tk_modules_dir) >= PYI_PATH_MAX) {
@@ -980,7 +986,7 @@ _tcl_findLibrary_Command(ClientData clientData, Tcl_Interp *interp, int objc, Tc
         if (rc == TCL_OK) {
             PYI_DEBUG("TCL: 'findLibrary' command: tk.tcl successfully loaded.\n");
         } else {
-            PYI_DEBUG("TCL: 'findLibrary' command: tk.tcl failed to load with status code %d and message: %s.\n", rc, dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(splash->interp)));
+            PYI_DEBUG("TCL: 'findLibrary' command: tk.tcl failed to load with status code %d and message: %s.\n", rc, INTERP_ERROR_MSG(dylib_tcltk, splash->interp));
         }
         return rc;
     }
@@ -1012,7 +1018,7 @@ _tcl_source_Command(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj
     struct SPLASH_CONTEXT *splash = (struct SPLASH_CONTEXT *)clientData;
     const struct DYLIB_TCLTK *dylib_tcltk = splash->dylib_tcltk;
     Tcl_Obj **_source_objv;
-    char *filename;
+    const char *filename;
     int is_zipfs;
     int rc;
     int i;
@@ -1020,13 +1026,14 @@ _tcl_source_Command(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj
 #if defined(LAUNCH_DEBUG)
     PYI_DEBUG("TCL: 'source' command:\n");
     for (i = 0; i < objc; i++) {
-        PYI_DEBUG("TCL:  - arg[%i]: %s\n", i, dylib_tcltk->Tcl_GetString(objv[i]));
+        const char *arg = dylib_tcltk->Tcl_GetString(objv[i]);
+        PYI_DEBUG("TCL:  - arg[%i]: %s\n", i, arg);
     }
 #endif
 
     /* The filename is always the last (objc-1) parameter passed to the
      * source command. */
-     filename = dylib_tcltk->Tcl_GetString(objv[objc - 1]);
+    filename = dylib_tcltk->Tcl_GetString(objv[objc - 1]);
 
     /* Is the given file path a zipfs resource? */
     is_zipfs = _is_zipfs_path(filename);
@@ -1108,7 +1115,7 @@ _tcl_source_Command(ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj
         if (rc == TCL_OK) {
             PYI_DEBUG("TCL: 'source' command: file %s successfully loaded.\n", filename);
         } else {
-            PYI_DEBUG("TCL: 'source' command: file %s failed to load with status code %d and message: %s.\n", filename, rc, dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(splash->interp)));
+            PYI_DEBUG("TCL: 'source' command: file %s failed to load with status code %d and message: %s.\n", filename, rc, INTERP_ERROR_MSG(dylib_tcltk, splash->interp));
         }
 
         return rc;
@@ -1188,7 +1195,7 @@ _splash_init(ClientData client_data)
             NULL
         );
         if (err != TCL_OK) {
-            PYI_DEBUG("TCL: failed to mount embedded Tcl data archive!. Error: %s\n", dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(splash->interp)));
+            PYI_DEBUG("TCL: failed to mount embedded Tcl data archive!. Error: %s\n", INTERP_ERROR_MSG(dylib_tcltk, splash->interp));
             goto cleanup;
         }
     }
@@ -1206,7 +1213,7 @@ _splash_init(ClientData client_data)
             NULL
         );
         if (err != TCL_OK) {
-            PYI_DEBUG("TCL: failed to mount embedded Tcl data archive!. Error: %s\n", dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(splash->interp)));
+            PYI_DEBUG("TCL: failed to mount embedded Tcl data archive!. Error: %s\n", INTERP_ERROR_MSG(dylib_tcltk, splash->interp));
             goto cleanup;
         }
     }
@@ -1259,7 +1266,7 @@ _splash_init(ClientData client_data)
      * if one of them fails, the splash screen should be aborted (and
      * generally, if one fails, all of them should fail). */
     if (err) {
-        PYI_DEBUG("TCL: failed to create setup commands. Error: %s\n", dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(splash->interp)));
+        PYI_DEBUG("TCL: failed to create setup commands. Error: %s\n", INTERP_ERROR_MSG(dylib_tcltk, splash->interp));
         goto cleanup;
     }
 
@@ -1267,13 +1274,13 @@ _splash_init(ClientData client_data)
     err |= dylib_tcltk->Tcl_Init(splash->interp);
 
     if (err) {
-        PYI_DEBUG("SPLASH: error while initializing Tcl: %s\n", dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(splash->interp)));
+        PYI_DEBUG("SPLASH: error while initializing Tcl: %s\n", INTERP_ERROR_MSG(dylib_tcltk, splash->interp));
     }
 
     err |= dylib_tcltk->Tk_Init(splash->interp);
 
     if (err) {
-        PYI_DEBUG("SPLASH: error while initializing Tk: %s\n", dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(splash->interp)));
+        PYI_DEBUG("SPLASH: error while initializing Tk: %s\n", INTERP_ERROR_MSG(dylib_tcltk, splash->interp));
     }
 
     if (err) {
@@ -1312,7 +1319,7 @@ _splash_init(ClientData client_data)
     }
 
     if (err) {
-        PYI_DEBUG("SPLASH: Tcl error: %s\n", dylib_tcltk->Tcl_GetString(dylib_tcltk->Tcl_GetObjResult(splash->interp)));
+        PYI_DEBUG("SPLASH: Tcl error: %s\n", INTERP_ERROR_MSG(dylib_tcltk, splash->interp));
     }
 
     /* We need to notify the bootloader main thread that the splash screen
