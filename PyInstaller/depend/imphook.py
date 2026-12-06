@@ -12,8 +12,8 @@
 Code related to processing of import hooks.
 """
 
-import glob
 import os.path
+import pathlib
 import sys
 import weakref
 import re
@@ -106,17 +106,17 @@ class ModuleHookCache(dict):
                 raise FileNotFoundError('Hook directory "{}" not found.'.format(hook_dir))
 
             # For each hook script in this directory...
-            hook_filenames = glob.glob(os.path.join(hook_dir, 'hook-*.py'))
+            hook_filenames = pathlib.Path(hook_dir).glob('hook-*.py')
             for hook_filename in hook_filenames:
                 # Fully-qualified name of this hook's corresponding module, constructed by removing the "hook-" prefix
                 # and ".py" suffix.
-                module_name = os.path.basename(hook_filename)[5:-3]
+                module_name = hook_filename.name[5:-3]
 
                 # Lazily loadable hook object.
                 module_hook = ModuleHook(
                     module_graph=self.module_graph,
                     module_name=module_name,
-                    hook_filename=hook_filename,
+                    hook_filename=str(hook_filename),
                     hook_module_name_prefix=self._hook_module_name_prefix,
                     default_priority=default_priority,
                 )

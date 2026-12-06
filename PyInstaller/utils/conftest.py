@@ -278,29 +278,25 @@ class AppBuilder:
         :return: List of executables
         """
         exes = []
-        onedir_pt = str(self._dist_dir / name / name)
-        onefile_pt = str(self._dist_dir / name)
+        escaped_name = glob.escape(name)
+        exe_suffix = '.exe' if is_win else ''
         patterns = [
-            onedir_pt,
-            onefile_pt,
+            f'{escaped_name}/{escaped_name}{exe_suffix}',
+            f'{escaped_name}{exe_suffix}',
             # Multipackage one-dir
-            onedir_pt + '_?',
+            f'{escaped_name}/{escaped_name}_?{exe_suffix}',
             # Multipackage one-file
-            onefile_pt + '_?'
+            f'{escaped_name}_?{exe_suffix}',
         ]
-        # For Windows append .exe extension to patterns.
-        if is_win:
-            patterns = [pt + '.exe' for pt in patterns]
         # For macOS append pattern for .app bundles.
         if is_darwin:
             # e.g:  ./dist/name.app/Contents/MacOS/name
-            app_bundle_pt = str(self._dist_dir / f'{name}.app' / 'Contents' / 'MacOS' / name)
-            patterns.append(app_bundle_pt)
-        # Apply file patterns.
+            patterns.append(f'{escaped_name}.app/Contents/MacOS/{escaped_name}')
+        # Apply file patterns relative to self._dist_dir so glob metacharacters in the base directory are literal.
         for pattern in patterns:
-            for prog in glob.glob(pattern):
-                if os.path.isfile(prog):
-                    exes.append(prog)
+            for prog in self._dist_dir.glob(pattern):
+                if prog.is_file():
+                    exes.append(str(prog))
         return exes
 
     def _run_executable(self, prog, args, run_from_path):

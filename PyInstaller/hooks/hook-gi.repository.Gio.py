@@ -9,8 +9,8 @@
 # SPDX-License-Identifier: (GPL-2.0-or-later WITH Bootloader-exception)
 #-----------------------------------------------------------------------------
 
-import glob
 import os
+import pathlib
 
 from PyInstaller import compat
 import PyInstaller.log as logging
@@ -27,7 +27,6 @@ if module_info.available:
 
     # Find Gio modules
     libdir = module_info.get_libdir()
-    modules_pattern = None
     gio_libdir = os.path.join(libdir, 'gio', 'modules')
     runtime_path = 'gio_modules'
 
@@ -40,17 +39,13 @@ if module_info.available:
         gio_libdir = os.path.join(os.path.commonprefix([compat.base_prefix, gio_libdir]), 'lib', 'gio', 'modules')
 
     if os.path.exists(gio_libdir):
-        modules_pattern = os.path.join(gio_libdir, lib_ext)
-    else:
-        logger.warning('Could not determine Gio modules path!')
-
-    if modules_pattern:
-        for f in glob.glob(modules_pattern):
-            binaries.append((f, runtime_path))
+        for f in pathlib.Path(gio_libdir).glob(lib_ext):
+            binaries.append((str(f), runtime_path))
         cache_file = os.path.join(gio_libdir, 'giomodule.cache')
         if os.path.isfile(cache_file):
             datas.append((cache_file, runtime_path))
     else:
+        logger.warning('Could not determine Gio modules path!')
         # To add a new platform add a new elif above with the proper is_<platform> and proper pattern for finding the
         # Gio modules on your platform.
         logger.warning('Bundling Gio modules is not supported on your platform.')

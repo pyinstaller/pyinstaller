@@ -9,8 +9,8 @@
 # SPDX-License-Identifier: (GPL-2.0-or-later WITH Bootloader-exception)
 #-----------------------------------------------------------------------------
 
-import glob
 import os
+import pathlib
 
 from PyInstaller.compat import is_win
 from PyInstaller.utils.hooks import get_hook_config
@@ -37,9 +37,8 @@ def hook(hook_api):
     # On Windows, glib needs a spawn helper for g_spawn* API and gdbus.exe to run a dbus service
     if is_win:
         binaries.append((os.path.join(module_info.get_libdir(), 'gdbus.exe'), '.'))
-        pattern = os.path.join(module_info.get_libdir(), 'gspawn-*-helper*.exe')
-        for f in glob.glob(pattern):
-            binaries.append((f, '.'))
+        for f in pathlib.Path(module_info.get_libdir()).glob('gspawn-*-helper*.exe'):
+            binaries.append((str(f), '.'))
 
     hook_api.add_datas(datas)
     hook_api.add_binaries(binaries)

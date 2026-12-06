@@ -115,6 +115,94 @@ def test_format_binaries_and_datas_with_bracket(tmp_path):
     assert res == expected
 
 
+def test_format_binaries_and_datas_workingdir_with_brackets(tmp_path):
+    # Ensure glob metacharacters in `workingdir` (such as square brackets, issue #8249) are treated literally while
+    # relative wildcard patterns still expand as expected.
+    workingdir = tmp_path / '[bug] project'
+    shared_dir = tmp_path / 'shared'
+
+    DATAS = (
+        ('existing.txt', '.'),
+        ('*.log', 'logs'),
+        ('b/[abc].tex', 'tex'),
+        ('../shared/*.txt', 'shared'),
+    )
+
+    EXPECTED = (
+        (workingdir / 'existing.txt', 'existing.txt'),
+        (workingdir / 'aaa.log', 'logs/aaa.log'),
+        (workingdir / 'bbb.log', 'logs/bbb.log'),
+        (workingdir / 'b/a.tex', 'tex/a.tex'),
+        (workingdir / 'b/b.tex', 'tex/b.tex'),
+        (shared_dir / 'info.txt', 'shared/info.txt'),
+    )
+
+    datas = [(os.path.normpath(src), dest) for src, dest in DATAS]
+
+    expected = set()
+    for src_path, dest in EXPECTED:
+        dest_path = pathlib.PurePath(dest)
+        src_path.parent.mkdir(parents=True, exist_ok=True)
+        src_path.touch()
+        expected.add((str(dest_path), str(src_path)))
+
+    # Literal file whose own name also contains square brackets inside a bracketed workingdir.
+    literal_bracket = workingdir / 'c' / '[lit].dat'
+    literal_bracket.parent.mkdir(parents=True, exist_ok=True)
+    literal_bracket.touch()
+    datas.append((os.path.normpath('c/[lit].dat'), 'dat'))
+    expected.add((str(pathlib.PurePath('dat/[lit].dat')), str(literal_bracket)))
+
+    # Additional unmatched files.
+    (workingdir / 'not.txt').touch()
+    (workingdir / 'b' / 'not.txt').touch()
+
+    res = utils.format_binaries_and_datas(datas, str(workingdir))
+    assert res == expected
+
+
+def test_format_binaries_and_datas_absolute_glob_with_brackets(tmp_path):
+    # Ensure absolute globs and workingdir=None calls (as used by hooks and os.path.join(SPECPATH, ...)) treat glob
+    # metacharacters in existing parent directories literally while still expanding trailing wildcard patterns (#8249).
+    bracket_dir = tmp_path / '[bug] project'
+    sibling_dir = tmp_path / 'b project'
+
+    files_to_create = (
+        (bracket_dir / 'assets' / 'one.dat', 'assets/one.dat'),
+        (bracket_dir / 'assets' / 'two.dat', 'assets/two.dat'),
+        (bracket_dir / 'b' / 'a.tex', 'tex/a.tex'),
+        (bracket_dir / 'b' / 'b.tex', 'tex/b.tex'),
+        (bracket_dir / 'nested' / 'sub1' / 'item.txt', 'nested/item.txt'),
+    )
+
+    expected = set()
+    for src_path, dest in files_to_create:
+        src_path.parent.mkdir(parents=True, exist_ok=True)
+        src_path.touch()
+        expected.add((str(pathlib.PurePath(dest)), str(src_path)))
+
+    # Sibling directory that would falsely match if `[bug]` were treated as a character class.
+    (sibling_dir / 'assets').mkdir(parents=True, exist_ok=True)
+    (sibling_dir / 'assets' / 'wrong.dat').touch()
+    (bracket_dir / 'assets' / 'skip.txt').touch()
+
+    abs_datas = [
+        (os.path.join(str(bracket_dir), 'assets', '*.dat'), 'assets'),
+        (os.path.join(str(bracket_dir), 'b', '[abc].tex'), 'tex'),
+        (os.path.join(str(bracket_dir), 'nested', '*', '*.txt'), 'nested'),
+    ]
+
+    # Hook path: workingdir=None
+    assert utils.format_binaries_and_datas(abs_datas) == expected
+    # Spec path: absolute glob with workingdir set
+    assert utils.format_binaries_and_datas(abs_datas, str(bracket_dir)) == expected
+
+    # Missing subdir under bracketed parent must still fail with the unescaped path in the error message.
+    missing_glob = os.path.join(str(bracket_dir), 'missing', '*.dat')
+    with pytest.raises(SystemExit, match="Unable to find"):
+        utils.format_binaries_and_datas([(missing_glob, 'assets')])
+
+
 def test_should_include_system_binary():
     python_dir = f'python{sys.version_info.major}.{sys.version_info.minor}'
     python_lib = f'libpython{sys.version_info.major}.{sys.version_info.minor}.so'

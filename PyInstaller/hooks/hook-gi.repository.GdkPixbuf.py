@@ -9,8 +9,8 @@
 # SPDX-License-Identifier: (GPL-2.0-or-later WITH Bootloader-exception)
 #-----------------------------------------------------------------------------
 
-import glob
 import os
+import pathlib
 import shutil
 import subprocess
 
@@ -46,16 +46,12 @@ def _collect_loaders(libdir):
     lib_ext = "*.dll" if compat.is_win else "*.so"
 
     # Find all loaders
-    loader_libs = []
-    pattern = os.path.join(libdir, LOADERS_PATH, lib_ext)
-    for f in glob.glob(pattern):
-        loader_libs.append(f)
+    loader_libs = [str(f) for f in (pathlib.Path(libdir) / LOADERS_PATH).glob(lib_ext)]
 
     # Sometimes the loaders are stored in a different directory from the library (msys2)
     if not loader_libs:
-        pattern = os.path.abspath(os.path.join(libdir, '..', 'lib', LOADERS_PATH, lib_ext))
-        for f in glob.glob(pattern):
-            loader_libs.append(f)
+        alt_dir = pathlib.Path(os.path.abspath(os.path.join(libdir, '..', 'lib', LOADERS_PATH)))
+        loader_libs = [str(f) for f in alt_dir.glob(lib_ext)]
 
     return loader_libs
 

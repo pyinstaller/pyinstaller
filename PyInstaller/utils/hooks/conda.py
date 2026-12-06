@@ -35,8 +35,8 @@ it with. I.e., use ``distribution("pillow")`` instead of ``distribution("PIL")``
 """
 from __future__ import annotations
 
-import fnmatch
 import json
+import os
 import pathlib
 import sys
 from typing import Iterable, List
@@ -362,9 +362,9 @@ def _get_package_name(file: PackagePath):
         if len(file.parts) != len(prefix.parts) + 1:
             # This check is redundant but speeds it up quite a bit.
             continue
-        # There are no wildcards involved here. The use of ``fnmatch`` is simply to handle the `if case-insensitive
-        # file system: use case-insensitive string matching.`
-        if fnmatch.fnmatch(str(file.parent), str(prefix)):
+        # Compare normalized paths so case-insensitive filesystems match without treating glob metacharacters in
+        # ``prefix`` as wildcards.
+        if os.path.normcase(str(file.parent)) == os.path.normcase(str(prefix)):
             return file.stem
 
 

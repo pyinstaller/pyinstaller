@@ -263,3 +263,26 @@ def test_metadata_searching():
 
     self = FakeGraph("import pkg_resources; pkg_resources.require('pyinstaller')")
     assert with_dependencies == self.metadata_required()
+
+
+def test_hook_cache_dir_with_brackets(tmp_path):
+    """
+    Ensure ModuleHookCache discovers hooks inside directories whose paths contain glob metacharacters (#8249).
+    """
+    from PyInstaller.depend.imphook import ModuleHookCache
+
+    hooks_dir = tmp_path / '[bug] hooks'
+    hooks_dir.mkdir()
+    hook_file = hooks_dir / 'hook-example_pkg.py'
+    hook_file.write_text("hiddenimports = ['os']\n", encoding='utf-8')
+    (hooks_dir / 'not-a-hook.py').write_text("", encoding='utf-8')
+
+    mg = FakePyiModuleGraph(HOMEPATH, user_hook_dirs=[])
+    cache = ModuleHookCache(
+        module_graph=mg,
+        hook_dirs=[(str(hooks_dir), analysis.HOOK_PRIORITY_USER_HOOKS)],
+    )
+    assert 'example_pkg' in cache
+    assert cache['example_pkg'].hook_filename == str(hook_file)
+    assert isinstance(cache['example_pkg'].hook_filename, str)
+    assert cache['example_pkg'].module_graph == mg

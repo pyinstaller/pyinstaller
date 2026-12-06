@@ -9,8 +9,7 @@
 # SPDX-License-Identifier: (GPL-2.0-or-later WITH Bootloader-exception)
 #-----------------------------------------------------------------------------
 
-import glob
-import os
+import pathlib
 
 from PyInstaller.utils.hooks import get_module_file_attribute
 
@@ -18,8 +17,7 @@ from PyInstaller.utils.hooks import get_module_file_attribute
 hiddenimports = ['django.db.models.sql.compiler']
 
 # Include all available Django backends.
-modpath = os.path.dirname(get_module_file_attribute('django.db.backends'))
-for fn in glob.glob(os.path.join(modpath, '*')):
-    if os.path.isdir(fn):
-        fn = os.path.basename(fn)
-        hiddenimports.append('django.db.backends.' + fn + '.base')
+modpath = pathlib.Path(get_module_file_attribute('django.db.backends')).parent
+for entry in modpath.iterdir():
+    if entry.is_dir() and not entry.name.startswith('.'):
+        hiddenimports.append('django.db.backends.' + entry.name + '.base')

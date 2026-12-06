@@ -9,7 +9,6 @@
 # SPDX-License-Identifier: (GPL-2.0-or-later WITH Bootloader-exception)
 #-----------------------------------------------------------------------------
 
-import glob
 import os
 import pathlib
 import re
@@ -460,7 +459,7 @@ class QtLibraryInfo:
 
         # Collect translation files.
         datas = []
-        translation_src = self.location['TranslationsPath']
+        translation_src = pathlib.Path(self.location['TranslationsPath'])
         translation_dst = os.path.join(self.qt_rel_dir, 'translations')
 
         for translation_base_name in translation_base_names:
@@ -468,8 +467,9 @@ class QtLibraryInfo:
             # https://github.com/pyinstaller/pyinstaller/pull/3229#issuecomment-359479893
             # and
             # https://github.com/pyinstaller/pyinstaller/issues/2857#issuecomment-368744341.
-            translation_pattern = os.path.join(translation_src, translation_base_name + '_*.qm')
-            translation_files = glob.glob(translation_pattern)
+            translation_files = [
+                str(translation_file) for translation_file in translation_src.glob(translation_base_name + '_*.qm')
+            ]
             if translation_files:
                 datas += [(translation_file, translation_dst) for translation_file in translation_files]
             else:

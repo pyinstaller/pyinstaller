@@ -1,0 +1,4 @@
+Fix glob handling when project, hook, build, or environment paths contain
+square brackets or other glob metacharacters, preventing missed import
+hooks, failed relative data/binary glob expansion, and broken ``--clean``
+cleanup.

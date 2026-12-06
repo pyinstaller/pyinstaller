@@ -228,3 +228,26 @@ def test_decode():
     # Test using the encoding comment.
     with_cookie = "# encoding: gb18030\n" + CHINESE_LOREM_IPSUM
     assert decode(with_cookie.encode("GB18030")) == with_cookie
+
+
+def test_files_in_dir_with_brackets(tmp_path):
+    """
+    Test files_in_dir(), dlls_in_dir(), and dlls_in_subdirs() when directory path contains glob metacharacters (#8249).
+    """
+    from PyInstaller.utils import misc
+
+    bracket_dir = tmp_path / '[bug] dir'
+    sub_dir = bracket_dir / 'sub[1]'
+    sub_dir.mkdir(parents=True)
+
+    root_dll = bracket_dir / 'foo.dll'
+    root_so = bracket_dir / 'libbar.so'
+    hidden_dll = bracket_dir / '.hidden.dll'
+    sub_dll = sub_dir / 'nested.dll'
+    text_file = bracket_dir / 'readme.txt'
+    for p in (root_dll, root_so, hidden_dll, sub_dll, text_file):
+        p.touch()
+
+    assert set(misc.files_in_dir(bracket_dir, ['*.txt'])) == {str(text_file)}
+    assert set(misc.dlls_in_dir(bracket_dir)) == {str(root_dll), str(root_so)}
+    assert set(misc.dlls_in_subdirs(bracket_dir)) == {str(root_dll), str(root_so), str(sub_dll)}

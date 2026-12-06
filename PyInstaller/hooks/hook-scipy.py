@@ -9,8 +9,7 @@
 # SPDX-License-Identifier: (GPL-2.0-or-later WITH Bootloader-exception)
 # -----------------------------------------------------------------------------
 
-import glob
-import os
+import pathlib
 import sysconfig
 
 from PyInstaller.compat import is_win, is_linux
@@ -27,11 +26,11 @@ datas = []
 # Package the DLL bundle that official scipy wheels for Windows ship The DLL bundle will either be in extra-dll on
 # windows proper and in .libs if installed on a virtualenv created from MinGW (Git-Bash for example)
 if is_win:
+    scipy_dir = pathlib.Path(get_module_file_attribute('scipy')).parent
     extra_dll_locations = ['extra-dll', '.libs']
     for location in extra_dll_locations:
-        dll_glob = os.path.join(os.path.dirname(get_module_file_attribute('scipy')), location, "*.dll")
-        if glob.glob(dll_glob):
-            binaries.append((dll_glob, "."))
+        dll_files = list((scipy_dir / location).glob("*.dll"))
+        binaries += [(str(dll_file), ".") for dll_file in dll_files]
 
 # Handle delvewheel-enabled win32 wheels, which have external scipy.libs directory (scipy >= 0.9.2)
 if check_requirement("scipy >= 1.9.2") and is_win:

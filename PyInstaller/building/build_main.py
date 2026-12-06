@@ -14,7 +14,6 @@ Build packages using spec files.
 NOTE: All global variables, classes and imported modules create API for .spec files.
 """
 
-import glob
 import os
 import pathlib
 import pprint
@@ -1179,14 +1178,15 @@ def build(spec, distpath, workpath, clean_build):
     if clean_build:
         logger.info('Removing temporary files and cleaning cache in %s', CONF['cachedir'])
         for pth in (CONF['cachedir'], workpath):
-            if os.path.exists(pth):
-                # Remove all files in 'pth'.
-                for f in glob.glob(pth + '/*'):
-                    # Remove dirs recursively.
-                    if os.path.isdir(f):
-                        shutil.rmtree(f)
-                    else:
-                        os.remove(f)
+            if os.path.isdir(pth):
+                # Remove all entries in 'pth'.
+                with os.scandir(pth) as entries:
+                    for entry in entries:
+                        # Remove dirs recursively (do not follow symlinks to directories).
+                        if entry.is_dir(follow_symlinks=False):
+                            shutil.rmtree(entry.path)
+                        else:
+                            os.remove(entry.path)
 
     # Create DISTPATH and workpath if they does not exist.
     for pth in (CONF['distpath'], CONF['workpath']):

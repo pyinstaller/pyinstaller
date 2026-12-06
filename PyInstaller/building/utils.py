@@ -422,6 +422,25 @@ def _rmtree(path):
         raise SystemExit('User aborted')
 
 
+def _escape_existing_dir_prefix(path):
+    """
+    Escape glob metacharacters in the longest existing parent directory prefix of `path`, leaving trailing wildcard
+    components unescaped.
+    """
+    head = path
+    tails = []
+    while True:
+        parent, tail = os.path.split(head)
+        if not tail or parent == head:
+            return path
+        tails.append(tail)
+        head = parent
+        if os.path.isdir(head):
+            if glob.has_magic(head):
+                return os.path.join(glob.escape(head), *reversed(tails))
+            return path
+
+
 # TODO Refactor to prohibit empty target directories. As the docstring below documents, this function currently permits
 # the second item of each 2-tuple in "hook.datas" to be the empty string, in which case the target directory defaults to
 # the source directory's basename. However, this functionality is very fragile and hence bad. Instead:
@@ -492,8 +511,10 @@ def format_binaries_and_datas(binaries_or_datas, workingdir=None):
             )
 
         # Convert relative to absolute paths if required.
-        if workingdir and not os.path.isabs(src_root_path_or_glob):
-            src_root_path_or_glob = os.path.join(workingdir, src_root_path_or_glob)
+        orig_src = src_root_path_or_glob
+        is_relative = bool(workingdir and not os.path.isabs(orig_src))
+        if is_relative:
+            src_root_path_or_glob = os.path.join(workingdir, orig_src)
 
         # Normalize paths.
         src_root_path_or_glob = os.path.normpath(src_root_path_or_glob)
@@ -507,7 +528,16 @@ def format_binaries_and_datas(binaries_or_datas, workingdir=None):
             src_root_paths = [src_root_path_or_glob]
             was_glob = False
         else:
-            src_root_paths = glob.glob(src_root_path_or_glob)
+            if is_relative:
+                # Escape workingdir so glob metacharacters (e.g., `[` / `]`) in the base directory are treated
+                # literally, while keeping wildcard matching active in the relative pattern.
+                escaped_workingdir = glob.escape(os.path.normpath(os.fspath(workingdir)))
+                glob_pattern = os.path.normpath(os.path.join(escaped_workingdir, orig_src))
+            else:
+                # For absolute paths or calls with workingdir=None (e.g., hooks), escape any glob metacharacters in the
+                # longest existing parent directory prefix while preserving trailing wildcard components.
+                glob_pattern = _escape_existing_dir_prefix(src_root_path_or_glob)
+            src_root_paths = glob.glob(glob_pattern)
             was_glob = True
 
         if not src_root_paths:

@@ -65,3 +65,27 @@ def test_makespec_path_sep_normalisation(tmp_path, monkeypatch):
     assert "\\" not in spec_contents
     # Check for syntax errors (most likely from bogus quotes)
     compile(spec_contents, "", "exec")
+
+
+def test_bindepend_path_with_brackets(tmp_path, monkeypatch, capsys):
+    from PyInstaller.utils.cliutils import bindepend
+
+    bracket_dir = tmp_path / '[bug] bin'
+    bracket_dir.mkdir()
+    target = bracket_dir / 'sample.dll'
+    target.touch()
+
+    seen = []
+
+    def fake_get_imports(filename):
+        seen.append(filename)
+        return [('libfoo.so', '/usr/lib/libfoo.so')]
+
+    monkeypatch.setattr('PyInstaller.depend.bindepend.get_imports', fake_get_imports)
+    monkeypatch.setattr('sys.argv', ['pyi-bindepend', str(target)])
+    bindepend.run()
+
+    assert seen == [str(target)]
+    captured = capsys.readouterr()
+    assert f"{target}:" in captured.out
+    assert "libfoo.so => /usr/lib/libfoo.so" in captured.out

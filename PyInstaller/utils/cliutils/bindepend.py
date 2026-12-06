@@ -14,6 +14,7 @@ Show dll dependencies of executable files or other dynamic libraries.
 
 import argparse
 import glob
+import os
 
 import PyInstaller.depend.bindepend
 import PyInstaller.log
@@ -45,7 +46,11 @@ def run():
 
     try:
         for input_filename_or_pattern in args.filenames:
-            for filename in glob.glob(input_filename_or_pattern):
+            if os.path.exists(input_filename_or_pattern):
+                filenames = [input_filename_or_pattern]
+            else:
+                filenames = glob.glob(input_filename_or_pattern)
+            for filename in filenames:
                 print(f"{filename}:")
                 for lib_name, lib_path in sorted(PyInstaller.depend.bindepend.get_imports(filename)):
                     print(f"  {lib_name} => {lib_path}")

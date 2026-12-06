@@ -51,9 +51,10 @@ def files_in_dir(directory, file_patterns=None):
 
     file_patterns = file_patterns or []
 
+    escaped_dir = glob.escape(os.fspath(directory))
     files = []
     for file_pattern in file_patterns:
-        files.extend(glob.glob(os.path.join(directory, file_pattern)))
+        files.extend(glob.glob(os.path.join(escaped_dir, file_pattern)))
     return files
 
 

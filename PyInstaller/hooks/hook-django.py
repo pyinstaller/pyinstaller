@@ -11,8 +11,8 @@
 
 # Tested with django 2.2
 
-import glob
 import os
+import pathlib
 
 from PyInstaller import log as logging
 from PyInstaller.utils import hooks
@@ -70,23 +70,21 @@ if root_dir:
         mod_name, bundle_name = mod.split('.', 1)
         mod_dir = os.path.dirname(hooks.get_module_file_attribute(mod_name))
         bundle_dir = bundle_name.replace('.', os.sep)
-        pattern = os.path.join(mod_dir, bundle_dir, '*.py')
-        files = glob.glob(pattern)
-        for f in files:
-            datas.append((f, os.path.join(mod_name, bundle_dir)))
+        migration_dir = pathlib.Path(mod_dir) / bundle_dir
+        for f in migration_dir.glob('*.py'):
+            datas.append((str(f), os.path.join(mod_name, bundle_dir)))
 
     # Include data files from your Django project found in your django root package.
     datas += hooks.collect_data_files(package_name)
 
     # Include database file if using sqlite. The sqlite database is usually next to the manage.py script.
-    root_dir_parent = os.path.dirname(root_dir)
+    root_dir_parent = pathlib.Path(root_dir).parent
     # TODO Add more patterns if necessary.
     _patterns = ['*.db', 'db.*']
     for p in _patterns:
-        files = glob.glob(os.path.join(root_dir_parent, p))
-        for f in files:
+        for f in root_dir_parent.glob(p):
             # Place those files next to the executable.
-            datas.append((f, '.'))
+            datas.append((str(f), '.'))
 
 else:
     logger.warning('No django root directory could be found!')

@@ -9,6 +9,7 @@
 # SPDX-License-Identifier: (GPL-2.0-or-later WITH Bootloader-exception)
 #-----------------------------------------------------------------------------
 
+import os
 import subprocess
 
 import pytest
@@ -138,3 +139,80 @@ def test_win_TEMP_has_shortpathname(pyi_builder, monkeypatch, tmp_path):
     monkeypatch.setenv("TMP", tmp)
     monkeypatch.setenv("TEMP", tmp)
     pyi_builder.test_script('pyi_win_py3_no_shortpathname.py')
+
+
+def test_brackets_in_path(pyi_builder, monkeypatch):
+    """
+    Verify freezing and running an application from a directory containing square brackets (#8249), including
+    hook discovery, relative glob --add-data expansion, and --clean workpath/cachedir cleanup.
+    """
+    bracket_dir = pyi_builder._tmp_path / '[bug] pyinstaller'
+    modules_dir = bracket_dir / 'modules'
+    hooks_dir = bracket_dir / 'hooks'
+    assets_dir = bracket_dir / 'assets'
+    build_dir = bracket_dir / 'build'
+    cache_dir = bracket_dir / 'cache'
+
+    for directory in (modules_dir, hooks_dir, assets_dir, build_dir, cache_dir):
+        directory.mkdir(parents=True)
+
+    # Pre-populate stale files in spec's workpath and cachedir to ensure --clean removes them in bracketed paths.
+    spec_work_dir = build_dir / 'test_source'
+    stale_work_file = spec_work_dir / 'stale.txt'
+    stale_work_dir = spec_work_dir / 'stale_dir'
+    stale_work_dir.mkdir(parents=True)
+    (stale_work_dir / 'nested.txt').write_text('stale', encoding='utf-8')
+    stale_work_file.write_text('stale', encoding='utf-8')
+    stale_cache_file = cache_dir / 'stale_cache.txt'
+    stale_cache_file.write_text('stale', encoding='utf-8')
+
+    # Local modules + custom hook inside the bracketed directory.
+    (modules_dir / 'bracket_app_mod.py').write_text("VALUE = 'loaded'\n", encoding='utf-8')
+    (modules_dir / 'bracket_hidden_mod.py').write_text("HIDDEN = 'from-hook'\n", encoding='utf-8')
+    (hooks_dir / 'hook-bracket_app_mod.py').write_text(
+        "hiddenimports = ['bracket_hidden_mod']\n",
+        encoding='utf-8',
+    )
+    (assets_dir / 'hello.txt').write_text('ok', encoding='utf-8')
+
+    pyi_builder._tmp_path = bracket_dir
+    pyi_builder._spec_dir = bracket_dir
+    pyi_builder._dist_dir = bracket_dir / 'dist'
+    pyi_builder._build_dir = build_dir
+    pyi_builder._bincache_path = cache_dir
+
+    monkeypatch.chdir(bracket_dir)
+
+    pyi_builder.test_source(
+        """
+        import importlib
+        import os
+        import pkgutil
+        import sys
+        import bracket_app_mod
+
+        assert bracket_app_mod.VALUE == 'loaded'
+        hidden = importlib.import_module('bracket_hidden_mod')
+        assert hidden.HIDDEN == 'from-hook'
+
+        data_file = os.path.join(sys._MEIPASS, 'assets', 'hello.txt')
+        with open(data_file, 'r', encoding='utf-8') as fp:
+            assert fp.read() == 'ok'
+
+        # Exercise pkgutil runtime hook (originally crashed in #8249 when hooks were skipped due to glob brackets).
+        assert any(m.name == 'bracket_hidden_mod' for m in pkgutil.iter_modules())
+        """,
+        pyi_args=[
+            '--clean',
+            '--paths',
+            str(modules_dir),
+            '--additional-hooks-dir',
+            str(hooks_dir),
+            '--add-data',
+            f'assets/*.txt{os.pathsep}assets',
+        ],
+    )
+
+    assert not stale_work_file.exists()
+    assert not stale_work_dir.exists()
+    assert not stale_cache_file.exists()
