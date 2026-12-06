@@ -1,0 +1,2 @@
+(Windows) Implement work-around for ``onefile`` security validation failure
+when running under Wine with bootloader that was built with non-MSVC toolchain.
