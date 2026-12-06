@@ -314,6 +314,13 @@ pyi_create_temporary_application_directory(struct PYI_CONTEXT *pyi_ctx)
     GetTempPathW(PYI_PATH_MAX, tempdir_path);
     PYI_DEBUG_W(L"LOADER: attempting to create temporary application directory under %ls\n", tempdir_path);
 
+    /* Check that the directory exists; otherwise, _wtempnam() ends up
+     * falling back to root (i.e., returns \_MEIXXXXXX). */
+    if (_waccess_s(tempdir_path, 0) != 0) {
+        PYI_ERROR_W(L"LOADER: base temporary directory '%ls' does not exist or is inaccessible!\n", tempdir_path);
+        goto cleanup;
+    }
+
     /* Create _MEI + PID prefix */
     prefix_len = swprintf(prefix, 16, L"_MEI%08x", _getpid());
 
