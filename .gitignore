@@ -122,3 +122,6 @@ venv.bak/
 # Coverage
 .coverage
 htmlcov
+
+# Used for AGENTS.md
+.i-promise-to-keep-my-slop-to-myself

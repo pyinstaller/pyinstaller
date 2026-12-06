@@ -68,3 +68,11 @@ us reproducing and fixing a quite complex problem within approx 1 hour.
 
 Please also see <https://github.com/pyinstaller/pyinstaller/wiki/How-to-Report-Bugs>
 for more about what would use to solve the issue.
+
+
+### AI usage
+
+* [ ] I did not use AI to write or "polish" any part of this report and understand my issue will be instantly closed if I did
+* [ ] I understand that dyslexia or not speaking English are not excuses for using AI. No amount of poor wording or bad grammar is as disruptive or time-wasting as even one small AI hallucination. (You may write in a language other than English if you prefer.)
+
+See also our [AI policy](https://github.com/pyinstaller/pyinstaller/blob/develop/AI-policy.md)
