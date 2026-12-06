@@ -231,6 +231,7 @@ pyi_create_temporary_application_directory(struct PYI_CONTEXT *pyi_ctx)
 {
     char *original_tmp_value = NULL;
     wchar_t prefix[16];
+    int prefix_len;
     wchar_t tempdir_path[PYI_PATH_MAX];
     wchar_t *application_home_dir_w = NULL;
     int ret = -1;
@@ -271,7 +272,7 @@ pyi_create_temporary_application_directory(struct PYI_CONTEXT *pyi_ctx)
     PYI_DEBUG_W(L"LOADER: attempting to create temporary application directory under %ls\n", tempdir_path);
 
     /* Create _MEI + PID prefix */
-    swprintf(prefix, 16, L"_MEI%08x", _getpid());
+    prefix_len = swprintf(prefix, 16, L"_MEI%08x", _getpid());
 
     /* Windows does not have a race-free function to create a temporary
      * directory; there is a potential TOCTOU between obtaining the
@@ -283,6 +284,30 @@ pyi_create_temporary_application_directory(struct PYI_CONTEXT *pyi_ctx)
     if (application_home_dir_w == NULL) {
         PYI_ERROR_W(L"LOADER: failed to obtain the name of temporary directory!\n");
         goto cleanup;
+    }
+
+    /* Validate the obtained temporary directory name; the _wtempnam()
+     * implementation provided by Wine simply forwards the call to its
+     * GetTempFileNameW() implementation, which truncates the given prefix
+     * to first three characters. In addition to potential TOCTOU (see
+     * comment in above block), this also runs afoul of our security
+     * validation, which expects to find the process ID embedded
+     * in the temporary directory name (see #9590). The problem arises only
+     * when running under Wine, and only with bootloader that does not have
+     * MS UCRT statically linked in (typically when compiled with toolchain
+     * other than MSVC). */
+    if (1) {
+        const wchar_t *basename = wcsrchr(application_home_dir_w, L'\\');
+        if (basename == NULL) {
+            PYI_ERROR_W(L"LOADER: cannot validate basename of obtained temporary directory path!\n");
+            goto cleanup;
+        }
+        basename++; /* Move to first character of basename. */
+
+        if (wcsncmp(basename, prefix, prefix_len) != 0) {
+            PYI_ERROR_W(L"LOADER: obtained temporary directory path has invalid basename: '%ls' does not have requested prefix '%ls'\n", basename, prefix);
+            goto cleanup;
+        }
     }
 
     /* Try creating the directory. Use `CreateDirectoryW` with security
