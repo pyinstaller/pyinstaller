@@ -1,0 +1,8 @@
+(Windows) When trying to obtain the temporary directory for ``onefile``
+application, the bootloader now explicitly verifies the base temporary
+directory path (indicated by the ``TMP`` environment variable and/or
+returned by the ``GetTempPathW()``) and raises an error if the said path
+is non-existent or inaccessible. Previously, a misconfigured ``TMP``
+would cause the application to create its temporary directory in either
+the drive's root (e.g., ``c:\_MEIXXX``) or in the current working directory
+(i.e., `.\_MEIXXX`).
