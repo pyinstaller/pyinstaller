@@ -30,7 +30,7 @@ PySide2==5.15.2.1; python_version < "3.11" and (sys_platform != "darwin" or plat
 PySide6==6.12.1; python_version >= "3.10"
 PySide6-Addons==6.12.1; python_version >= "3.10"
 PySide6-Essentials==6.12.1; python_version >= "3.10"
-PySide6-Pdf==6.12.0.140; python_version >= "3.10"
+PySide6-Pdf==6.12.1.140; python_version >= "3.10"
 PySide6-WebEngine==6.12.0.140; python_version >= "3.10"
 # PyQt5 and add-on packages
 # We do not pin *-Qt5 packages (which contain Qt shared libraries), as Qt5 is not actively developed
