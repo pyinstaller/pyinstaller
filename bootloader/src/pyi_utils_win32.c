@@ -232,8 +232,8 @@ pyi_create_temporary_application_directory(struct PYI_CONTEXT *pyi_ctx)
     char *original_tmp_value = NULL;
     wchar_t prefix[16];
     wchar_t tempdir_path[PYI_PATH_MAX];
-    int ret = 0;
-    int i;
+    wchar_t *application_home_dir_w = NULL;
+    int ret = -1;
 
     /* If user specified the temporary directory via runtime_tmpdir
      * option, resolve it, create it, and store the path to TMP
@@ -274,29 +274,35 @@ pyi_create_temporary_application_directory(struct PYI_CONTEXT *pyi_ctx)
     swprintf(prefix, 16, L"_MEI%08x", _getpid());
 
     /* Windows does not have a race-free function to create a temporary
-     * directory. Thus, we rely on _tempnam, and simply try several times
-     * to avoid stupid race conditions. */
-    for (i = 0; i < 5; i++) {
-        wchar_t *application_home_dir_w = _wtempnam(tempdir_path, prefix);
-
-        /* Try creating the directory. Use `CreateDirectoryW` with security
-         * descriptor to limit access to current user. The functon returns
-         * 0 on failure. */
-        if (CreateDirectoryW(application_home_dir_w, pyi_ctx->security_attr) == 0) {
-            free(application_home_dir_w);
-            ret = -1; /* In case we reached max. retries */
-        } else {
-            /* Convert path to UTF-8 and store it in main context structure */
-            if (pyi_win32_wcs_to_utf8(application_home_dir_w, pyi_ctx->application_home_dir, PYI_PATH_MAX) == NULL) {
-                PYI_ERROR_W(L"LOADER: length of teporary directory path exceeds maximum path length!\n");
-                ret = -1;
-            } else {
-                ret = 0; /* Re-set to zero in case this is not first iteration. */
-            }
-            free(application_home_dir_w);
-            break;
-        }
+     * directory; there is a potential TOCTOU between obtaining the
+     * temporary name via _wtempnam() and attempting to claim it by
+     * creating the directory. However, since we now embed the PID into
+     * the name prefix, this should not be a problem anymore, and any
+     * failure at claiming the obtained name should be considered an error. */
+    application_home_dir_w = _wtempnam(tempdir_path, prefix);
+    if (application_home_dir_w == NULL) {
+        PYI_ERROR_W(L"LOADER: failed to obtain the name of temporary directory!\n");
+        goto cleanup;
     }
+
+    /* Try creating the directory. Use `CreateDirectoryW` with security
+     * descriptor to limit access to current user. The function returns
+     * 0 on failure. */
+    if (CreateDirectoryW(application_home_dir_w, pyi_ctx->security_attr) == 0) {
+        PYI_WINERROR_W(L"CreateDirectory", L"Failed to create temporary directory '%ls'\n", application_home_dir_w);
+        goto cleanup;
+    }
+
+    /* Convert path to UTF-8 and store it in main context structure */
+    if (pyi_win32_wcs_to_utf8(application_home_dir_w, pyi_ctx->application_home_dir, PYI_PATH_MAX) == NULL) {
+        PYI_ERROR_W(L"LOADER: length of temporary directory path exceeds maximum path length!\n");
+        goto cleanup;
+    }
+
+    ret = 0; /* success */
+
+cleanup:
+    free(application_home_dir_w);
 
     /* If we modified TMP environment variable due to runtime_tmpdir
      * option, restore the environment variable to its original state. */
