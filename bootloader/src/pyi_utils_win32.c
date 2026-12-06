@@ -226,6 +226,49 @@ _pyi_create_runtime_tmpdir(const char *runtime_tmpdir)
     return runtime_tmpdir_abspath;
 }
 
+/* Fallback implementation of _wtempnam() to work around the non-conformant
+ * implementation found in Wine's UCRT implementation. */
+static wchar_t *
+_fallback_wtempnam(const wchar_t *path, const wchar_t *prefix)
+{
+    /* NOTE: _wtempnam() first considers the TMP environment variable,
+     * and only uses the provided path as a fallback. In our case, the
+     * caller passes the path obtained via GetTempPathW(), so we use
+     * that. It also means that the supplied path should already have
+     * the trailing backslash. */
+    const size_t path_len = wcslen(path);
+    const size_t prefix_len = wcslen(prefix);
+
+    unsigned int counter = 0;
+
+    /* full path: path + prefix + max. decimal representation of 32-bit uint + NUL */
+    const size_t full_len = path_len + prefix_len + 10 + 1;
+    wchar_t *full_path = malloc(full_len);
+    if (full_path == NULL) {
+        return full_path;
+    }
+
+    /* Limit the number of attempts, just in case... */
+    while (counter <= 1024) {
+        errno_t status;
+        _snwprintf(full_path, full_len, L"%s%s%u", path, prefix, counter);
+        status = _waccess_s(full_path, 0);
+        if (status == ENOENT) {
+            /* directory does not exist; use it */
+            return full_path;
+        } else if (status == 0 || status == EACCES) {
+            /* directory either exists or we cannot verify its existence; move on */
+            counter++;
+        } else {
+            /* unexpected status (EINVAL); stop */
+            break;
+        }
+    }
+
+    free(full_path);
+    return NULL;
+}
+
 int
 pyi_create_temporary_application_directory(struct PYI_CONTEXT *pyi_ctx)
 {
@@ -305,8 +348,14 @@ pyi_create_temporary_application_directory(struct PYI_CONTEXT *pyi_ctx)
         basename++; /* Move to first character of basename. */
 
         if (wcsncmp(basename, prefix, prefix_len) != 0) {
-            PYI_ERROR_W(L"LOADER: obtained temporary directory path has invalid basename: '%ls' does not have requested prefix '%ls'\n", basename, prefix);
-            goto cleanup;
+            PYI_DEBUG_W(L"LOADER: working around buggy _wtempnam() implementation (returned basename '%ls' does not have requested prefix '%ls')...\n", basename, prefix);
+            free(application_home_dir_w);
+
+            application_home_dir_w = _fallback_wtempnam(tempdir_path, prefix);
+            if (application_home_dir_w == NULL) {
+                PYI_ERROR_W(L"LOADER: failed to obtain the name of temporary directory via fallback implementation!\n");
+                goto cleanup;
+            }
         }
     }
 
