@@ -10,19 +10,15 @@
 #-----------------------------------------------------------------------------
 
 import os
-import pathlib
 
 import pytest
 
 from PyInstaller.compat import is_darwin
 from PyInstaller.utils.tests import importorskip, xfail
 
-# Directory with testing modules used in some tests.
-_MODULES_DIR = pathlib.Path(__file__).parent / 'modules'
-
 
 # Test that PyiFrozenLoader.get_source() works as expected when source .py file is available.
-def test_loader_get_source(pyi_builder):
+def test_loader_get_source(pyi_builder, modules_dir):
     pyi_builder.test_source(
         """
         import pyi_dummy_module
@@ -37,7 +33,7 @@ def test_loader_get_source(pyi_builder):
         """,
         pyi_args=[
             '--add-data',
-            f'{_MODULES_DIR / "pyi_dummy_module.py"}:.',
+            f'{modules_dir / "pyi_dummy_module.py"}:.',
         ]
     )
 
@@ -162,7 +158,8 @@ def test_import_submodule_from_aliased_pkg(pyi_builder, script_dir):
         sys.modules['alias_name'] = pyi_testmod_submodule_from_aliased_pkg
 
         from alias_name import submodule
-        """, ['--additional-hooks-dir', f"{script_dir / 'pyi_hooks'}"]
+        """,
+        pyi_args=['--additional-hooks-dir', f"{script_dir / 'pyi_hooks'}"]
     )
 
 
@@ -173,9 +170,9 @@ def test_module_with_coding_utf8(pyi_builder):
 
 # Test that our PyiFrozenLoader's get_source() method can load source files with utf-8 emoji characters.
 # See issue #6143.
-def test_source_utf8_emoji(pyi_builder):
+def test_source_utf8_emoji(pyi_builder, modules_dir):
     # Collect the module's source as data file
-    add_data_arg = f"{_MODULES_DIR / 'module_with_utf8_emoji.py'}:."
+    add_data_arg = f"{modules_dir / 'module_with_utf8_emoji.py'}:."
     pyi_builder.test_source(
         """
         import inspect
@@ -184,14 +181,15 @@ def test_source_utf8_emoji(pyi_builder):
 
         # Retrieve source code
         source = inspect.getsource(module_with_utf8_emoji)
-        """, ['--add-data', add_data_arg]
+        """,
+        pyi_args=['--add-data', add_data_arg]
     )
 
 
 def test_hiddenimport(pyi_builder):
     # The script simply does nothing, not even print out a line. The check is done by comparing with
     # logs/test_hiddenimport.toc
-    pyi_builder.test_source('pass', ['--hidden-import=a_hidden_import'])
+    pyi_builder.test_source('pass', pyi_args=['--hidden-import=a_hidden_import'])
 
 
 def test_error_during_import(pyi_builder):
@@ -249,8 +247,8 @@ def test_import_metapath1(pyi_builder, script_dir):
 
 
 @importorskip('PyQt5')
-def test_import_pyqt5_uic_port(script_dir, pyi_builder):
-    extra_path = _MODULES_DIR / 'pyi_import_pyqt_uic_port'
+def test_import_pyqt5_uic_port(script_dir, pyi_builder, modules_dir):
+    extra_path = modules_dir / 'pyi_import_pyqt_uic_port'
     pyi_builder.test_script(
         'pyi_import_pyqt5_uic_port.py',
         # Add the path to a fake PyQt5 package, used for this test.
@@ -271,10 +269,19 @@ def test_import_pyi_splash(pyi_builder):
 #--- unzipped .egg support ----
 
 
+# Paths for the unzipped-egg test package and its collection hooks.
+@pytest.fixture
+def unzipped_egg_path(modules_dir):
+    return str(modules_dir / 'pyi_test_egg' / 'pyi_egg_unzipped.egg')
+
+
+@pytest.fixture
+def unzipped_egg_hooks_dir(modules_dir):
+    return str(modules_dir / 'pyi_test_egg' / 'hooks')
+
+
 @importorskip('pkg_resources')
-def test_egg_unzipped(pyi_builder):
-    pathex = _MODULES_DIR / 'pyi_test_egg' / 'pyi_egg_unzipped.egg'
-    hooks_dir = _MODULES_DIR / 'pyi_test_egg' / 'hooks'
+def test_egg_unzipped(pyi_builder, unzipped_egg_path, unzipped_egg_hooks_dir):
     pyi_builder.test_source(
         """
         # This code is part of the package for testing eggs in `PyInstaller`.
@@ -295,14 +302,12 @@ def test_egg_unzipped(pyi_builder):
 
         print('Okay.')
         """,
-        pyi_args=['--paths', str(pathex), '--additional-hooks-dir', str(hooks_dir)],
+        pyi_args=['--paths', unzipped_egg_path, '--additional-hooks-dir', unzipped_egg_hooks_dir],
     )  # yapf: disable
 
 
 @importorskip('pkg_resources')
-def test_egg_unzipped_metadata_pkg_resources(pyi_builder):
-    pathex = _MODULES_DIR / 'pyi_test_egg' / 'pyi_egg_unzipped.egg'
-    hooks_dir = _MODULES_DIR / 'pyi_test_egg' / 'hooks'
+def test_egg_unzipped_metadata_pkg_resources(pyi_builder, unzipped_egg_path, unzipped_egg_hooks_dir):
     pyi_builder.test_source(
         """
         import pkg_resources
@@ -317,13 +322,11 @@ def test_egg_unzipped_metadata_pkg_resources(pyi_builder):
         # Project name is taken from egg name
         assert dist.project_name == 'pyi-egg-unzipped', f"Unexpected project name {dist.project_name!r}"
         """,
-        pyi_args=['--paths', str(pathex), '--additional-hooks-dir', str(hooks_dir)],
+        pyi_args=['--paths', unzipped_egg_path, '--additional-hooks-dir', unzipped_egg_hooks_dir],
     )  # yapf: disable
 
 
-def test_egg_unzipped_metadata_importlib_metadata(pyi_builder):
-    pathex = _MODULES_DIR / 'pyi_test_egg' / 'pyi_egg_unzipped.egg'
-    hooks_dir = _MODULES_DIR / 'pyi_test_egg' / 'hooks'
+def test_egg_unzipped_metadata_importlib_metadata(pyi_builder, unzipped_egg_path, unzipped_egg_hooks_dir):
     pyi_builder.test_source(
         """
         try:
@@ -349,74 +352,90 @@ def test_egg_unzipped_metadata_importlib_metadata(pyi_builder):
         assert dist.name == 'unzipped-egg', f"Unexpected name {dist.name!r}"
         assert dist.version == '0.1', f"Unexpected version {dist.version!r}"
         """,
-        pyi_args=['--paths', str(pathex), '--additional-hooks-dir', str(hooks_dir)],
+        pyi_args=['--paths', unzipped_egg_path, '--additional-hooks-dir', unzipped_egg_hooks_dir],
     )  # yapf: disable
 
 
 #--- namespaces ---
 
 
+# Common --paths arguments for the namespace-package tests below.
+@pytest.fixture
+def nspkg1_eggs(modules_dir):
+    return os.pathsep.join(str(path) for path in (modules_dir / 'nspkg1-pkg').glob('*.egg'))
+
+
+@pytest.fixture
+def nspkg2_path(modules_dir):
+    return str(modules_dir / 'nspkg2-pkg')
+
+
+@pytest.fixture
+def nspkg3_eggs(modules_dir):
+    return os.pathsep.join(str(path) for path in (modules_dir / 'nspkg3-pkg').glob('*.egg'))
+
+
+@pytest.fixture
+def nspkg3_empty_eggs(modules_dir):
+    return os.pathsep.join(str(path) for path in (modules_dir / 'nspkg3-pkg').glob('*_empty.egg'))
+
+
+@pytest.fixture
+def nspkg_pep420_paths(modules_dir):
+    return os.pathsep.join(str(path) for path in (modules_dir / 'nspkg-pep420').glob('path*'))
+
+
 @importorskip('pkg_resources')
-def test_nspkg1(pyi_builder):
+def test_nspkg1(pyi_builder, nspkg1_eggs):
     # Test inclusion of namespace packages implemented using pkg_resources.declare_namespace
-    extra_paths = (_MODULES_DIR / 'nspkg1-pkg').glob('*.egg')
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
     pyi_builder.test_source(
         """
         import nspkg1.aaa
         import nspkg1.bbb.zzz
         import nspkg1.ccc
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg1_eggs],
     )
 
 
 @importorskip('pkg_resources')
-def test_nspkg1_empty(pyi_builder):
+def test_nspkg1_empty(pyi_builder, nspkg1_eggs):
     # Test inclusion of a namespace-only packages in an zipped egg. This package only defines the namespace, nothing is
     # contained there.
-    extra_paths = (_MODULES_DIR / 'nspkg1-pkg').glob('*.egg')
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
     pyi_builder.test_source(
         """
         import nspkg1
         print (nspkg1)
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg1_eggs],
     )
 
 
 @importorskip('pkg_resources')
-def test_nspkg1_bbb_zzz(pyi_builder):
+def test_nspkg1_bbb_zzz(pyi_builder, nspkg1_eggs):
     # Test inclusion of a namespace packages in an zipped egg
-    extra_paths = (_MODULES_DIR / 'nspkg1-pkg').glob('*.egg')
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
     pyi_builder.test_source(
         """
         import nspkg1.bbb.zzz
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg1_eggs],
     )
 
 
-def test_nspkg2(pyi_builder):
+def test_nspkg2(pyi_builder, nspkg2_path):
     # Test inclusion of namespace packages implemented as nspkg.pth-files
-    extra_paths = [_MODULES_DIR / 'nspkg2-pkg']
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
     pyi_builder.test_source(
         """
         import nspkg2.aaa
         import nspkg2.bbb.zzz
         import nspkg2.ccc
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg2_path],
     )
 
 
 @xfail(reason="modulegraph implements `pkgutil.extend_path` wrong")
-def test_nspkg3(pyi_builder):
-    extra_paths = (_MODULES_DIR / 'nspkg3-pkg').glob('*.egg')
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
+def test_nspkg3(pyi_builder, nspkg3_eggs):
     pyi_builder.test_source(
         """
         import nspkg3.aaa
@@ -436,52 +455,44 @@ def test_nspkg3(pyi_builder):
             raise SystemExit('nspkg3.a found but should not')
         import nspkg3.ccc
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg3_eggs],
     )
 
 
-def test_nspkg3_empty(pyi_builder):
+def test_nspkg3_empty(pyi_builder, nspkg3_empty_eggs):
     # Test inclusion of a namespace-only package in a zipped egg using pkgutil.extend_path. This package only defines
     # namespace, nothing is contained there.
-    extra_paths = (_MODULES_DIR / 'nspkg3-pkg').glob('*_empty.egg')
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
     pyi_builder.test_source(
         """
         import nspkg3
         print (nspkg3)
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg3_empty_eggs],
     )
 
 
-def test_nspkg3_aaa(pyi_builder):
+def test_nspkg3_aaa(pyi_builder, nspkg3_eggs):
     # Test inclusion of a namespace package in an directory using pkgutil.extend_path
-    extra_paths = (_MODULES_DIR / 'nspkg3-pkg').glob('*.egg')
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
     pyi_builder.test_source(
         """
         import nspkg3.aaa
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg3_eggs],
     )
 
 
-def test_nspkg3_bbb_zzz(pyi_builder):
+def test_nspkg3_bbb_zzz(pyi_builder, nspkg3_eggs):
     # Test inclusion of a namespace package in an zipped egg using pkgutil.extend_path
-    extra_paths = (_MODULES_DIR / 'nspkg3-pkg').glob('*.egg')
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
     pyi_builder.test_source(
         """
         import nspkg3.bbb.zzz
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg3_eggs],
     )
 
 
-def test_nspkg_pep420(pyi_builder):
+def test_nspkg_pep420(pyi_builder, nspkg_pep420_paths):
     # Test inclusion of PEP 420 namespace packages.
-    extra_paths = (_MODULES_DIR / 'nspkg-pep420').glob('path*')
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
     pyi_builder.test_source(
         """
         import package.sub1
@@ -489,25 +500,22 @@ def test_nspkg_pep420(pyi_builder):
         import package.subpackage.sub
         import package.nspkg.mod
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg_pep420_paths],
     )
 
 
 @importorskip('pkg_resources')
-def test_nspkg_attributes(pyi_builder):
+def test_nspkg_attributes(pyi_builder, nspkg1_eggs):
     # Test that non-PEP-420 namespace packages (e.g., the ones using
     # pkg_resources.declare_namespace) have proper attributes:
     #  * __path__ attribute should contain at least one path
     #  * __file__ attribute should point to an __init__ file within __path__
-    extra_paths = (_MODULES_DIR / 'nspkg1-pkg').glob('*.egg')
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
     pyi_builder.test_source(
         """
         import os
         import nspkg1
 
         def validate_nspkg(pkg):
-            from sys import version_info
             # Validate __path__
             path = getattr(pkg, '__path__', None)
             assert path is not None and len(path) >= 1, "invalid __path__"
@@ -520,23 +528,20 @@ def test_nspkg_attributes(pyi_builder):
 
         validate_nspkg(nspkg1)
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg1_eggs],
     )
 
 
-def test_nspkg_attributes_pep420(pyi_builder):
+def test_nspkg_attributes_pep420(pyi_builder, nspkg_pep420_paths):
     # Test that PEP-420 namespace packages have proper attributes:
     #  * __path__ should contain at least one path
     #  * __file__ should be None
-    extra_paths = (_MODULES_DIR / 'nspkg-pep420').glob('path*')
-    paths_arg = os.pathsep.join([str(path) for path in extra_paths])
     pyi_builder.test_source(
         """
         import package
         import package.nspkg
 
         def validate_nspkg_pep420(pkg):
-            from sys import version_info
             # Validate __path__
             path = getattr(pkg, '__path__', None)
             assert path is not None and len(path) >= 1, "invalid __path__"
@@ -546,8 +551,38 @@ def test_nspkg_attributes_pep420(pyi_builder):
         validate_nspkg_pep420(package)
         validate_nspkg_pep420(package.nspkg)
         """,
-        pyi_args=['--paths', paths_arg],
+        pyi_args=['--paths', nspkg_pep420_paths],
     )
+
+
+# Test that a program importing `__main__` module does not pull in `PyInstaller` (or in the case of the test, the
+# `pytest`). The problem is that the `__main__` has different meaning during analysis vs. during program's run;
+# during analysis, it resolves to the entry-point module that is running the analysis, whereas during program run, it
+# refers to the program's entry-point. Currently, this seems to be a problem only on Windows, where modulegraph manages
+# to resolve `__main__` into `.../PyInstaller.exe/__main__.py` (or `.../pytest.exe/__main__.py`). On Linux and macOS,
+# modulegraph does not seem to be able to resolve `__main__`.
+@pytest.mark.parametrize(
+    "source",
+    [
+        # Plain import.
+        """
+        import __main__
+        print(__main__)
+        """,
+        # Import __main__ in the same way as `pkg_resources` and its vendored variants
+        # (e.g., `pip._vendor.pkg_resources`) do.
+        """
+        try:
+            from __main__ import __requires__
+        except ImportError:
+            pass
+        """,
+    ],
+    ids=['plain', 'pkg_resources'],
+)
+def test_import_main_should_not_collect_pyinstaller(pyi_builder, source, modules_dir):
+    hooks_dir = modules_dir / 'pyi_import_main' / 'hooks'
+    pyi_builder.test_source(source, pyi_args=['--additional-hooks-dir', str(hooks_dir)])
 
 
 #--- hooks related stuff ---
@@ -592,12 +627,12 @@ def test_app_has_moved_error(pyi_builder, tmp_path):
     )
 
 
-def test_package_with_mixed_collection_mode(pyi_builder):
+def test_package_with_mixed_collection_mode(pyi_builder, modules_dir):
     # Test that PyInstaller's frozen importer and python's own `_frozen_importlib_external.PathFinder` complement, and
     # not exclude, each other. This is pre-requisite for having pure-python modules collected in PYZ archive, while
     # binary extensions (and some pure-python modules as well, if necessary) are collected as separate.
-    pathex = _MODULES_DIR / 'pyi_mixed_collection_mode' / 'modules'
-    hooks_dir = _MODULES_DIR / 'pyi_mixed_collection_mode' / 'hooks'
+    pathex = modules_dir / 'pyi_mixed_collection_mode' / 'modules'
+    hooks_dir = modules_dir / 'pyi_mixed_collection_mode' / 'hooks'
     pyi_builder.test_source(
         """
         import mypackage
@@ -614,8 +649,10 @@ def test_package_with_mixed_collection_mode(pyi_builder):
 
 
 # Shared implementation
-def _test_sys_path_with_vendored_package(pyi_builder, modification_type, expected_string, extra_pyi_args=None):
-    pathex = _MODULES_DIR / 'pyi_sys_path_with_vendored_package'
+def _test_sys_path_with_vendored_package(
+    pyi_builder, modules_dir, modification_type, expected_string, extra_pyi_args=None
+):
+    pathex = modules_dir / 'pyi_sys_path_with_vendored_package'
 
     pyi_args = [
         '--paths', str(pathex),
@@ -644,20 +681,20 @@ def _test_sys_path_with_vendored_package(pyi_builder, modification_type, expecte
 
 # In this scenario, we have only vendored package available - we intentionally suppress collection of stand-alone
 # package during the build.
-def test_sys_path_with_vendored_package_no_standalone(pyi_builder):
-    _test_sys_path_with_vendored_package(pyi_builder, "append", "vendored", ["--exclude", "mypackage"])
+def test_sys_path_with_vendored_package_no_standalone(pyi_builder, modules_dir):
+    _test_sys_path_with_vendored_package(pyi_builder, modules_dir, "append", "vendored", ["--exclude", "mypackage"])
 
 
 # In this scenario, we have both stand-alone and vendored package available in sys.path; vendored package directory is
 # appended to sys.path, so we expect to import the stand-alone version.
-def test_sys_path_with_vendored_package_append(pyi_builder):
-    _test_sys_path_with_vendored_package(pyi_builder, "append", "standalone")
+def test_sys_path_with_vendored_package_append(pyi_builder, modules_dir):
+    _test_sys_path_with_vendored_package(pyi_builder, modules_dir, "append", "standalone")
 
 
 # In this scenario, we have both stand-alone and vendored package available in sys.path; vendored package directory is
 # prepended to sys.path, so we expect to import the vendored version.
-def test_sys_path_with_vendored_package_prepend(pyi_builder):
-    _test_sys_path_with_vendored_package(pyi_builder, "prepend", "vendored")
+def test_sys_path_with_vendored_package_prepend(pyi_builder, modules_dir):
+    _test_sys_path_with_vendored_package(pyi_builder, modules_dir, "prepend", "vendored")
 
 
 # Tests for run-time sys.path modifications that result in a PEP420 namespace package being split across different
@@ -672,8 +709,8 @@ def test_sys_path_with_vendored_package_prepend(pyi_builder):
 # of the `_NamespacePath` object on each subsequent import.
 @pytest.mark.parametrize('import_order', ['forward', 'reverse'])
 @pytest.mark.parametrize('path_modification', ['one_by_one', 'all_in_advance'])
-def test_split_location_pep420_namespace_package(pyi_builder, import_order, path_modification):
-    modules_root = _MODULES_DIR / 'pyi_split_location_pep420_namespace_package'
+def test_split_location_pep420_namespace_package(pyi_builder, import_order, path_modification, modules_dir):
+    modules_root = modules_dir / 'pyi_split_location_pep420_namespace_package'
 
     pyi_args = [
         '--paths', str(modules_root / 'modules'),

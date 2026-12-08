@@ -9,17 +9,13 @@
 # SPDX-License-Identifier: (GPL-2.0-or-later WITH Bootloader-exception)
 #-----------------------------------------------------------------------------
 
-import pathlib
-
 import pytest
 
 from PyInstaller.utils.tests import importorskip, requires
 
-# Run the tests here in onedir mode only - onefile offers no additional insights in this context.
-pytestmark = pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
-
-# Directory with testing modules used in some tests.
-_MODULES_DIR = pathlib.Path(__file__).parent / 'modules'
+# The exclusion-machinery tests below run in onedir mode only - onefile offers no additional insights in
+# this context. The two tests that moved here from test_misc.py keep running in both application modes,
+# as they originally did.
 
 
 # Test module exclusion; ensure that excluded modules are not collected. When exclusion is performed via hooks, also
@@ -31,12 +27,13 @@ _MODULES_DIR = pathlib.Path(__file__).parent / 'modules'
         pytest.param(True, True, id='args-and-hooks'),
     )
 )
-def test_module_exclusion(exclude_args, exclude_hooks, pyi_builder):
-    pyi_args = ['--paths', str(_MODULES_DIR / 'pyi_module_exclusion' / 'modules')]
+@pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
+def test_module_exclusion(exclude_args, exclude_hooks, pyi_builder, modules_dir):
+    pyi_args = ['--paths', str(modules_dir / 'pyi_module_exclusion' / 'modules')]
     if exclude_args:
         pyi_args += ['--exclude', 'mymodule_feature2', '--exclude', 'mymodule_feature3']
     if exclude_hooks:
-        pyi_args += ['--additional-hooks-dir', str(_MODULES_DIR / 'pyi_module_exclusion' / 'hooks')]
+        pyi_args += ['--additional-hooks-dir', str(modules_dir / 'pyi_module_exclusion' / 'hooks')]
 
     pyi_builder.test_source(
         """
@@ -61,12 +58,13 @@ def test_module_exclusion(exclude_args, exclude_hooks, pyi_builder):
 # the subpackage is referred from external source (e.g., user's program), then it should be collected and the exclusion
 # rule from the top-level package hook should not block collection of submodules from that subpackage.
 @pytest.mark.parametrize("with_reference", [False, True], ids=["noref", "ref"])
-def test_subpackage_exclusion(pyi_builder, with_reference):
+@pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
+def test_subpackage_exclusion(pyi_builder, with_reference, modules_dir):
     pyi_args = [
         '--paths',
-        str(_MODULES_DIR / 'pyi_excluded_subpackage' / 'modules'),
+        str(modules_dir / 'pyi_excluded_subpackage' / 'modules'),
         '--additional-hooks-dir',
-        str(_MODULES_DIR / 'pyi_excluded_subpackage' / 'hooks'),
+        str(modules_dir / 'pyi_excluded_subpackage' / 'hooks'),
     ]
 
     if with_reference:
@@ -100,6 +98,7 @@ def test_subpackage_exclusion(pyi_builder, with_reference):
 # Our hook for sqlalchemy excludes sqlalchemy.testing. Make sure explicitly importing the said subpackage works.
 # See #9193.
 @importorskip('sqlalchemy')
+@pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
 def test_subpackage_exclusion_sqlalchemy_testing(pyi_builder):
     pyi_builder.test_source("""
         import sqlalchemy.testing
@@ -108,7 +107,58 @@ def test_subpackage_exclusion_sqlalchemy_testing(pyi_builder):
 
 # Our hook for numpy excludes numpy.f2py for numpy < 2.0. Make sure explicitly importing the said subpackage works.
 @requires('numpy < 2.0')
+@pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
 def test_subpackage_exclusion_numpy_f2py(pyi_builder):
     pyi_builder.test_source("""
         import numpy.f2py
         """)
+
+
+# Test that a relative import attempt of a missing optional sub-module in a package does not trigger collection of an
+# unrelated but eponymous top-level module. Simulates the scenario from #8010, where the following block in
+# `openpyxl.reader.excel`:
+#
+# ```
+# try:
+#    from ..tests import KEEP_VBA
+# except ImportError:
+#    KEEP_VBA = False
+# ```
+#
+# (https://foss.heptapod.net/openpyxl/openpyxl/-/blob/branch/3.1/openpyxl/reader/excel.py#L16)
+#
+# triggers collection of top-level `tests` package that is provided by the `LaoNLP` distribution. And importing
+# the said `tests` package during analysis triggers LaoNLP's unit tests...
+@pytest.mark.parametrize('pyi_builder', ['onedir', 'onefile'], indirect=True)
+def test_missing_relative_import_collects_unrelated_top_level_module(pyi_builder, modules_dir):
+    extra_path = modules_dir / "pyi_missing_relative_import"
+    hooks_dir = extra_path / 'hooks'
+
+    pyi_builder.test_source(
+        """
+        import mypackage
+        """,
+        pyi_args=['--additional-hooks-dir', str(hooks_dir), '--paths', str(extra_path)]
+    )  # yapf: disable
+
+
+# Test that various forms of relative imports are properly caught by the module exclusion.
+@pytest.mark.parametrize('exclude', [False, True], ids=["baseline", "exclude"])
+@pytest.mark.parametrize('pyi_builder', ['onedir', 'onefile'], indirect=True)
+def test_excluded_relative_imports(pyi_builder, exclude, modules_dir):
+    extra_path = modules_dir / "pyi_excluded_relative_imports"
+    hooks_dir = extra_path / 'hooks'
+
+    pyi_args = ['--paths', str(extra_path)]
+    if exclude:
+        pyi_args += ['--additional-hooks-dir', str(hooks_dir)]
+
+    pyi_builder.test_source(
+        f"""
+        import os
+        os.environ['_FORBIDDEN_MODULES_ENABLED'] = '{str(int(not exclude))}'  # '0' or '1'
+
+        import mypackage
+        """,
+        pyi_args=pyi_args,
+    )
