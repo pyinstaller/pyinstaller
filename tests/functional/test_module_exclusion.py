@@ -13,8 +13,9 @@ import pytest
 
 from PyInstaller.utils.tests import importorskip, requires
 
-# Run the tests here in onedir mode only - onefile offers no additional insights in this context.
-pytestmark = pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
+# The exclusion-machinery tests below run in onedir mode only - onefile offers no additional insights in
+# this context. The two tests that moved here from test_misc.py keep running in both application modes,
+# as they originally did.
 
 
 # Test module exclusion; ensure that excluded modules are not collected. When exclusion is performed via hooks, also
@@ -26,6 +27,7 @@ pytestmark = pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
         pytest.param(True, True, id='args-and-hooks'),
     )
 )
+@pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
 def test_module_exclusion(exclude_args, exclude_hooks, pyi_builder, modules_dir):
     pyi_args = ['--paths', str(modules_dir / 'pyi_module_exclusion' / 'modules')]
     if exclude_args:
@@ -56,6 +58,7 @@ def test_module_exclusion(exclude_args, exclude_hooks, pyi_builder, modules_dir)
 # the subpackage is referred from external source (e.g., user's program), then it should be collected and the exclusion
 # rule from the top-level package hook should not block collection of submodules from that subpackage.
 @pytest.mark.parametrize("with_reference", [False, True], ids=["noref", "ref"])
+@pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
 def test_subpackage_exclusion(pyi_builder, with_reference, modules_dir):
     pyi_args = [
         '--paths',
@@ -95,6 +98,7 @@ def test_subpackage_exclusion(pyi_builder, with_reference, modules_dir):
 # Our hook for sqlalchemy excludes sqlalchemy.testing. Make sure explicitly importing the said subpackage works.
 # See #9193.
 @importorskip('sqlalchemy')
+@pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
 def test_subpackage_exclusion_sqlalchemy_testing(pyi_builder):
     pyi_builder.test_source("""
         import sqlalchemy.testing
@@ -103,6 +107,7 @@ def test_subpackage_exclusion_sqlalchemy_testing(pyi_builder):
 
 # Our hook for numpy excludes numpy.f2py for numpy < 2.0. Make sure explicitly importing the said subpackage works.
 @requires('numpy < 2.0')
+@pytest.mark.parametrize('pyi_builder', ['onedir'], indirect=True)
 def test_subpackage_exclusion_numpy_f2py(pyi_builder):
     pyi_builder.test_source("""
         import numpy.f2py
@@ -124,6 +129,7 @@ def test_subpackage_exclusion_numpy_f2py(pyi_builder):
 #
 # triggers collection of top-level `tests` package that is provided by the `LaoNLP` distribution. And importing
 # the said `tests` package during analysis triggers LaoNLP's unit tests...
+@pytest.mark.parametrize('pyi_builder', ['onedir', 'onefile'], indirect=True)
 def test_missing_relative_import_collects_unrelated_top_level_module(pyi_builder, modules_dir):
     extra_path = modules_dir / "pyi_missing_relative_import"
     hooks_dir = extra_path / 'hooks'
@@ -138,6 +144,7 @@ def test_missing_relative_import_collects_unrelated_top_level_module(pyi_builder
 
 # Test that various forms of relative imports are properly caught by the module exclusion.
 @pytest.mark.parametrize('exclude', [False, True], ids=["baseline", "exclude"])
+@pytest.mark.parametrize('pyi_builder', ['onedir', 'onefile'], indirect=True)
 def test_excluded_relative_imports(pyi_builder, exclude, modules_dir):
     extra_path = modules_dir / "pyi_excluded_relative_imports"
     hooks_dir = extra_path / 'hooks'

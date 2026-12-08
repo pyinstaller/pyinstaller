@@ -118,7 +118,10 @@ def _get_spec_dir(request):
 @pytest.fixture
 def modules_dir(request):
     """
-    Return the directory with the testing modules used by some tests (`tests/functional/modules`).
+    Return the directory with the testing modules used by some tests.
+
+    This is the `modules` subdirectory next to the test file that uses this fixture; in this
+    repository, `tests/functional/modules`.
     """
     return _get_modules_dir(request)
 

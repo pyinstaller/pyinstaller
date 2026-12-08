@@ -61,7 +61,7 @@ def test_versioninfo(tmp_path):
 
 
 @pytest.mark.win32
-def test_versioninfo_str(tmp_path):
+def test_versioninfo_str():
     from PyInstaller.utils.win32 import versioninfo
 
     vsinfo = _make_vsinfo()
@@ -80,7 +80,7 @@ def test_versioninfo_str(tmp_path):
 # Test that we properly serialize and deserialize VersionInfo that contains strings with quotes, such as the
 # `FileDescription`  of `winrshost.exe` being `Host Process for WinRM's Remote Shell plugin`. See #7630.
 @pytest.mark.win32
-def test_versioninfo_str_quotes(tmp_path):
+def test_versioninfo_str_quotes():
     from PyInstaller.utils.win32 import versioninfo
 
     FILE_DESCRIPTION = """versioninfo with quotes (' and ") test"""

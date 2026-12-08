@@ -69,14 +69,13 @@ To run only a particular test suite within a file:
 
     pytest tests/functional/test_basic.py -k test_pyz_as_external_file
 
-Run all tests matching `test_ctypes_CDLL` resp. `ctypes_CDLL`:
+Run all tests whose names contain `test_ctypes_cdll`:
 
-    pytest -k test_ctypes_CDLL
-    pytest -k ctypes_CDLL
+    pytest -k test_ctypes_cdll
 
 Finally, to only run a particular test, run:
 
-    pytest -k "test_ctypes_CDLL_find_library__nss_files and onedir"
+    pytest -k "test_ctypes_find_library_and_cdll_on_linux and onedir"
 
 The functional tests are automatically parametrized over the `onedir` and `onefile`
 application modes; the last command above selects just one of the two.

@@ -27,10 +27,12 @@ import pytest
 
 from PyInstaller import compat
 
-# All tests here require `pkgutil.get_loader()`, which was deprecated in python 3.12 and removed in 3.14.
-pytestmark = pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
+# The first group of tests exercises the loader methods through the legacy `pkgutil.get_loader()` API,
+# which was deprecated in python 3.12 and removed in 3.14; each of them is skipped on python >= 3.14.
+# See the NOTE before the second group for the removal criteria.
 
 
+@pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 def test_pep302_loader_builtin(pyi_builder):
     pyi_builder.test_source(
         """
@@ -45,6 +47,7 @@ def test_pep302_loader_builtin(pyi_builder):
     )
 
 
+@pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 def test_pep302_loader_frozen_module(pyi_builder):
     pyi_builder.test_source(
         """
@@ -61,6 +64,7 @@ def test_pep302_loader_frozen_module(pyi_builder):
     )
 
 
+@pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 def test_pep302_loader_frozen_package(pyi_builder):
     pyi_builder.test_source(
         """
@@ -77,6 +81,7 @@ def test_pep302_loader_frozen_package(pyi_builder):
     )
 
 
+@pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 def test_pep302_loader_frozen_submodule(pyi_builder):
     pyi_builder.test_source(
         """
@@ -93,6 +98,7 @@ def test_pep302_loader_frozen_submodule(pyi_builder):
     )
 
 
+@pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 def test_pep302_loader_cextension(pyi_builder):
     pyi_builder.test_source(
         """
@@ -110,10 +116,10 @@ def test_pep302_loader_cextension(pyi_builder):
 
 
 # NOTE: The tests above exercise the PEP-302 "Optional Extensions to the Importer Protocol" methods through the
-# legacy `pkgutil.get_loader()` API, which still works on Python <= 3.13 (removed in 3.14) and is still depended on
-# by some packages on Pythons that PyInstaller supports. Keep them until support for Python <= 3.11 is dropped —
-# at that point the oldest supported Python (3.12+) no longer provides the PEP-302
-# machinery and both the tests below and their legacy counterparts above can be removed together.
+# legacy `pkgutil.get_loader()` API, which was deprecated in python 3.12 and removed in 3.14, and is still
+# depended on by some packages on the Pythons <= 3.13 that PyInstaller currently supports. Keep them until support
+# for Python <= 3.13 is dropped — at that point, the oldest supported Python (3.14+) no longer provides the
+# `pkgutil.get_loader()` machinery, and only their importlib-based counterparts below remain.
 
 
 def test_pep302_importlib_loader_builtin(pyi_builder):

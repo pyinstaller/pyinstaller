@@ -38,7 +38,7 @@ def test_get_co_using_ctypes(tmp_path):
 def test_get_co_using_ctypes_from_extension():
     # If an extension module has an hidden import to ctypes (e.g. added by the hook), the extension module must not
     # show up in the result of `get_co_using_ctypes()`, since it has no code-object to be analyzed.
-    # See issue #2492 and test_regression::issue_2492.
+    # See issue #2492 and tests/unit/test_regressions.py::test_issue_2492.
     logging.logger.setLevel(logging.DEBUG)
     mg = analysis.PyiModuleGraph(HOMEPATH, excludes=["xencodings"])
     struct = mg.createNode(modulegraph.Extension, '_struct', 'struct.so')
