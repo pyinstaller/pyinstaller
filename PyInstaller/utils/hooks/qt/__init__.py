@@ -9,9 +9,11 @@
 # SPDX-License-Identifier: (GPL-2.0-or-later WITH Bootloader-exception)
 #-----------------------------------------------------------------------------
 
+import fnmatch
 import glob
 import os
 import pathlib
+from typing import List, Optional
 import re
 
 from PyInstaller import compat
@@ -343,7 +345,7 @@ class QtLibraryInfo:
         return lib_name
 
     # Collection
-    def collect_module(self, module_name):
+    def collect_module(self, module_name, exclude_plugins: Optional[List[str]] = None):
         """
         Collect all dependencies (hiddenimports, binaries, datas) for the given Qt python module.
 
@@ -456,7 +458,10 @@ class QtLibraryInfo:
         # Collect plugin files.
         binaries = []
         for plugin_type in plugin_types:
-            binaries += self.collect_plugins(plugin_type)
+            if exclude_plugins is not None and plugin_type in exclude_plugins:
+                logger.debug("%s: not collecting plugin %r because it is excluded.", self, plugin_type)
+            else:
+                binaries += self.collect_plugins(plugin_type)
 
         # Collect translation files.
         datas = []
@@ -913,9 +918,17 @@ class QtLibraryInfo:
 
         return binaries
 
-    def collect_qtqml_files(self):
+    def collect_qtqml_files(
+        self,
+        include_qml_modules: Optional[List[str]] = None,
+        exclude_qml_modules: Optional[List[str]] = None,
+    ):
         """
         Collect additional binaries and data for QtQml module.
+
+        If `include_qml_modules` is given, only the QML modules covered by its names are collected; QML modules covered
+        by names in `exclude_qml_modules` are not collected. A name covers the QML module itself and all QML modules
+        below it, and may contain `fnmatch` wildcards.
         """
 
         # No-op if requested Qt-based package is not available.
@@ -952,11 +965,32 @@ class QtLibraryInfo:
                 rel_path = src_filename.relative_to(qml_src_path).parent
             return qml_dest_path / rel_path
 
+        # Helper that determines whether a QML module is covered by any of the given names. A name covers the module
+        # itself and all modules below it (e.g., `QtQuick` covers `QtQuick.Controls`, but not `QtQuick3D`). Names may
+        # contain `fnmatch` wildcards (e.g., `QtGraphs*`).
+        def _is_covered(module_name: str, names: List[str]) -> bool:
+            parts = module_name.split('.')
+            candidates = ['.'.join(parts[:i]) for i in range(1, len(parts) + 1)]
+            return any(fnmatch.fnmatchcase(candidate, name) for name in names for candidate in candidates)
+
+        # Helper that determines whether a QML module should be included in the bundle.
+        def _should_be_included(module_name: str) -> bool:
+            if include_qml_modules is not None and not _is_covered(module_name, include_qml_modules):
+                return False
+            if exclude_qml_modules is not None and _is_covered(module_name, exclude_qml_modules):
+                return False
+            return True
+
         # Discover all QML plugin sub-directories by searching for `qmldir` files.
         qmldir_files = qml_src_path.rglob('**/qmldir')
         for qmldir_file in sorted(qmldir_files):
             plugin_dir = qmldir_file.parent
-            logger.debug("%s: processing QML plugin directory %s", self, plugin_dir)
+            qml_module_name = ".".join(plugin_dir.relative_to(qml_src_path).parts)
+            if _should_be_included(qml_module_name):
+                logger.debug("%s: processing QML plugin directory %s", self, plugin_dir)
+            else:
+                logger.debug("%s: skipping QML plugin directory %s", self, plugin_dir)
+                continue
 
             try:
                 # Obtain lists of source files (separated into binaries and data files).
@@ -1305,7 +1339,7 @@ def get_qt_library_info(namespace):
 # Generic implemnentation that finds the Qt 5/6 dependencies based on the hook name of a PyQt5/PyQt6/PySide2/PySide6
 # hook. Returns (hiddenimports, binaries, datas). Typical usage:
 # ``hiddenimports, binaries, datas = add_qt5_dependencies(__file__)``.
-def add_qt_dependencies(hook_file):
+def add_qt_dependencies(hook_file, exclude_plugins: Optional[List[str]] = None):
     # Find the module underlying this Qt hook: change ``/path/to/hook-PyQt5.blah.py`` to ``PyQt5.blah``.
     hook_name, hook_ext = os.path.splitext(os.path.basename(hook_file))
     assert hook_ext.startswith('.py')
@@ -1316,7 +1350,7 @@ def add_qt_dependencies(hook_file):
     # Retrieve Qt library info structure....
     qt_info = get_qt_library_info(namespace)
     # ... and use it to collect module dependencies
-    return qt_info.collect_module(module_name)
+    return qt_info.collect_module(module_name, exclude_plugins=exclude_plugins)
 
 
 # add_qt5_dependencies
