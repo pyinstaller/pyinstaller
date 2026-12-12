@@ -1,0 +1,2 @@
+Restrict the GStreamer runtime hook's default plugin path to the bundled
+``gst_plugins`` directory so the scan does not load unrelated shared libraries.

@@ -17,8 +17,8 @@ def _pyi_rthook():
     # Without this environment variable set to 'no' importing 'gst' causes 100% CPU load. (Tested on macOS.)
     os.environ['GST_REGISTRY_FORK'] = 'no'
 
-    gst_plugin_paths = [sys._MEIPASS, os.path.join(sys._MEIPASS, 'gst_plugins')]
-    os.environ['GST_PLUGIN_PATH'] = os.pathsep.join(gst_plugin_paths)
+    # Scan only the bundled GStreamer plugins, not other shared libraries in the bundle root.
+    os.environ['GST_PLUGIN_PATH'] = os.path.join(sys._MEIPASS, 'gst_plugins')
 
     # Prevent permission issues on Windows
     os.environ['GST_REGISTRY'] = os.path.join(sys._MEIPASS, 'registry.bin')
