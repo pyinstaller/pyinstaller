@@ -1,0 +1,2 @@
+Avoid a spurious missing hidden import warning for ``scipy.special._cdflib``
+when using SciPy 1.14.0 or later.
