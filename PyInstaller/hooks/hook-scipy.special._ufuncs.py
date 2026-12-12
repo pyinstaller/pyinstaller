@@ -15,7 +15,8 @@ from PyInstaller.utils.hooks import is_module_satisfies
 # Thanks to dyadkin; see issue #826.
 hiddenimports = ['scipy.special._ufuncs_cxx']
 
-# Only SciPy 1.13.x imports `scipy.special._cdflib` from `scipy.special._ufuncs`.
+# SciPy 1.13.0 cythonized cdflib; this introduced new `scipy.special._cdflib` extension that is imported from the
+# `scipy.special._ufuncs` extension, and thus we need a hidden import here.
 # SciPy 1.14.0 switched to statically linking cdflib (scipy/scipy#20384).
 if is_module_satisfies('scipy == 1.13.*'):
     hiddenimports += ['scipy.special._cdflib']
