@@ -32,6 +32,48 @@ _gi_repositories = [
 ]
 
 
+@pytest.mark.win32
+@importorskip('gi.repository.Spelling')
+def test_gi_spelling_winspell(pyi_builder, monkeypatch, tmp_path):
+    import os
+    import pathlib
+    import shutil
+
+    from PyInstaller.utils.hooks.gi import GiModuleInfo
+
+    libdir = pathlib.Path(GiModuleInfo('Spelling', '1').get_libdir())
+    provider = pathlib.Path('lib', 'enchant-2', 'enchant_winspell.dll')
+    if not (libdir.parent / provider).is_file():
+        pytest.skip("Requires the Enchant WinSpell provider")
+
+    # An Enchant DLL earlier on PATH should not divert collection away from libspelling's own installation.
+    other_bin = tmp_path / 'other-bin'
+    other_bin.mkdir()
+    shutil.copy2(libdir / 'libenchant-2-2.dll', other_bin)
+    monkeypatch.setenv('PATH', str(other_bin), prepend=os.pathsep)
+
+    pyi_builder.test_source(
+        """
+        import ctypes
+        import pathlib
+        import sys
+        from ctypes import wintypes
+
+        import gi
+        gi.require_version('Spelling', '1')
+        from gi.repository import Spelling
+        Spelling.Provider.get_default().list_languages()
+
+        # Query the already-loaded provider by its full path; the host installation may also contain WinSpell.
+        expected = pathlib.Path(sys._MEIPASS, 'lib', 'enchant-2', 'enchant_winspell.dll')
+        get_module_handle = ctypes.windll.kernel32.GetModuleHandleW
+        get_module_handle.argtypes = [wintypes.LPCWSTR]
+        get_module_handle.restype = wintypes.HMODULE
+        assert get_module_handle(str(expected)), expected
+        """
+    )
+
+
 # Test the usability of "gi.repository" packages provided by PyGObject.
 @importorskip('gi.repository')
 @parametrize(
