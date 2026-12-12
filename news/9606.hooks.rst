@@ -1,0 +1,2 @@
+(Windows) Collect the MSYS2 WinSpell provider for ``gi.repository.Spelling`` and
+configure Enchant to load it from the frozen application.
