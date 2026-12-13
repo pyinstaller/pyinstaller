@@ -539,14 +539,18 @@ For this reason PyInstaller includes the ``pyi-grab_version`` command.
 It is invoked with the full path name of any Windows executable
 that has a Version resource:
 
-      ``pyi-grab_version`` *executable_with_version_resource*
+      ``pyi-grab_version`` *executable_with_version_resource* [*out_filename*]
 
-The command writes text that represents
-a Version resource in readable form to standard output.
-You can copy it from the console window or redirect it to a file.
-Then you can edit the version information to adapt it to your program.
-Using ``pyi-grab_version`` you can find an executable that displays the kind of
-information you want, copy its resource data, and modify it to suit your package.
+The command writes a readable representation of the Version resource
+to *out_filename*, which defaults to ``file_version_info.txt`` in the
+current working directory.
+Only a confirmation message is printed to standard output.
+To choose a different file, pass its name as the second argument
+rather than redirecting standard output::
+
+    pyi-grab_version example.exe version.txt
+
+You can then edit the version information to adapt it to your program.
 
 The version text file is encoded UTF-8 and may contain non-ASCII characters.
 (Unicode characters are allowed in Version resource string fields.)

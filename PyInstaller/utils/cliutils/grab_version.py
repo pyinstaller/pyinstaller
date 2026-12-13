@@ -23,7 +23,7 @@ except ImportError:
 def run():
     parser = argparse.ArgumentParser(
         epilog=(
-            'The printed output may be saved to a file, edited and used as the input for a version resource on any of '
+            'The saved file may be edited and used as the input for a version resource on any of '
             'the executable targets in a PyInstaller .spec file.'
         )
     )
@@ -37,7 +37,7 @@ def run():
         metavar='out-filename',
         nargs='?',
         default='file_version_info.txt',
-        help="filename where the grabbed version info will be saved",
+        help="filename where the grabbed version info will be saved (default: %(default)s)",
     )
 
     autocomplete(parser)
