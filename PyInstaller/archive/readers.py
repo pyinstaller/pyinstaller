@@ -103,7 +103,7 @@ class CArchiveReader:
             self._start_offset = self._end_offset - archive_length
 
             # Verify that Python shared library name is set
-            if not pylib_name:
+            if not pylib_name.rstrip(b'\0'):
                 raise ArchiveReadError("Python shared library name not set in the archive!")
 
             # Read whole toc
