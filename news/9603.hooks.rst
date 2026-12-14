@@ -1,0 +1,4 @@
+Added support for including/excluding QML modules using the
+new ``include_qml_modules``, ``exclude_qml_modules`` and ``exclude_plugins``
+hook configuration options for ``PySide6.QtQml`` and ``PyQt6.QtQml``,
+instead of collecting all available QML modules.

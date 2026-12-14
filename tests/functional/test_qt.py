@@ -10,6 +10,7 @@
 #-----------------------------------------------------------------------------
 
 import os
+import pathlib
 
 import pytest
 
@@ -187,6 +188,26 @@ def test_Qt_QtQml(pyi_builder, QtPyLib):
         sys.exit(res)
         """, **USE_WINDOWED_KWARG
     )
+
+
+@pytest.mark.parametrize('QtPyLib', [qt_param('PyQt6'), qt_param('PySide6')])
+def test_Qt_QtQml_module_filters(QtPyLib):
+    # Check the `include_qml_modules` and `exclude_qml_modules` filter options.
+    # No need to build a bundle, just verify that we're collecting and excluding the expected modules.
+    qt_info = get_qt_library_info(QtPyLib)
+    qml_dest_path = pathlib.PurePath(qt_info.qt_rel_dir) / 'qml'
+
+    binaries, datas = qt_info.collect_qtqml_files(
+        include_qml_modules=['QtQuick'],
+        exclude_qml_modules=['QtQuick.Contr*'],
+    )
+    collected = {'.'.join(pathlib.PurePath(dest).relative_to(qml_dest_path).parts) for _, dest in binaries + datas}
+
+    # Include `QtQuick` should include itself and its submodules like `QtQuick.Layouts`
+    assert {'QtQuick', 'QtQuick.Layouts'} <= collected
+    # Include `QtQuick` shouldn't prefix-match modules like `QtQuick3D` or include excluded submodules
+    assert all(name == 'QtQuick' or name.startswith('QtQuick.') for name in collected)
+    assert not any(name.startswith('QtQuick.Controls') for name in collected)
 
 
 @QtPyLibs
