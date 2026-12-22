@@ -154,7 +154,7 @@ splash_canvas_custom_font = r"""
 font create myFont -family %(font)s -size %(font_size)d
 """
 
-if is_win or is_cygwin:
+if is_win:
     transparent_setup = r"""
 # If the image is transparent, the background will be filled
 # with magenta. The magenta background is later replaced with transparency.
