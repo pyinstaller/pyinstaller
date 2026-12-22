@@ -459,6 +459,9 @@ jobs:
           uname -a
           python --version
 
+      - name: List all pacman-installed packages
+        run: pacman -Q
+
       - name: Install PyInstaller
         run: |
           # Compile bootloader
@@ -518,6 +521,9 @@ jobs:
         run: |
           uname -a
           python --version
+
+      - name: List all cygwin-installed packages
+        run: cygcheck -c
 
       - name: Update pip and base test tools
         run: python -m pip install --progress-bar=off --upgrade --requirement tests/requirements-base.txt
