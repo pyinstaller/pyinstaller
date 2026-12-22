@@ -420,7 +420,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: windows-latest, sys: mingw64, env: x86_64 }
           - { os: windows-latest, sys: ucrt64,  env: ucrt-x86_64 }
           - { os: windows-latest, sys: clang64, env: clang-x86_64 }
           - { os: windows-11-arm, sys: clangarm64, env: clang-aarch64 }
