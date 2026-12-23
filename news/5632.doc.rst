@@ -1,0 +1,2 @@
+Add a note to the troubleshooting section on module search, reminding users to install
+missing modules into the environment that runs PyInstaller.

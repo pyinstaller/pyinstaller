@@ -224,6 +224,14 @@ a path to a directory in a filesystem mounted without ``noexec`` flags, e.g.::
 Helping PyInstaller Find Modules
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+Before anything else, make sure the module is installed in the environment
+that runs PyInstaller.
+PyInstaller analyses imports using the Python installation it is executed
+with, so a package that exists only inside your editor or IDE is not visible
+to it.
+Install the module with ``pip install <module name>`` using the same
+interpreter that runs PyInstaller, and try again.
+
 Extending the Path
 ------------------
 
