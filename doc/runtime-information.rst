@@ -88,6 +88,21 @@ Or, if you'd rather use pathlib_::
     and is the preferred way of locating such resources.
 
 
+The ``site`` Module
+~~~~~~~~~~~~~~~~~~~
+
+PyInstaller does not run the :mod:`site` module, so a frozen application
+behaves like ``python -S``.
+The objects that :mod:`site` adds to :mod:`builtins` are therefore missing:
+``exit()``, ``quit()``, ``help()``, ``copyright()``, ``credits()`` and
+``license()`` are not available, and using them raises a :exc:`NameError`.
+Use :func:`sys.exit` to exit the application.
+
+Configuration performed by ``sitecustomize`` or ``usercustomize`` modules is
+not applied either, so code that depends on it should perform the required
+setup explicitly at start-up.
+
+
 Placing data files at expected locations inside the bundle
 ----------------------------------------------------------
 

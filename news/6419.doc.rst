@@ -1,0 +1,2 @@
+Document that the ``site`` module is not run in frozen applications, so builtins
+such as ``exit()`` are unavailable and ``sys.exit()`` should be used instead.
