@@ -713,10 +713,13 @@ def is_module_or_submodule(name: str, mod_or_submod: str):
 
 
 # Patterns of dynamic library filenames that might be bundled with some installed Python packages.
+# The 'lib' prefix is not required, because both Python extension modules and libraries shipped with
+# packages might lack it. Versioned shared libraries such as 'libfoo.so.1' need the second pattern.
 PY_DYLIB_PATTERNS = [
     '*.dll',
     '*.dylib',
-    'lib*.so',
+    '*.so',
+    '*.so.*',
 ]
 
 

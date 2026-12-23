@@ -388,6 +388,18 @@ def test_collect_data_all_included(data_lists):
     assert dst == dst_compare
 
 
+# Make sure that shared libraries are collected regardless of whether their name starts with ``lib``.
+@incompatible_with_cygwin
+def test_collect_dynamic_libs_all_included(monkeypatch):
+    monkeypatch.setattr('PyInstaller.config.CONF', {'pathex': [TEST_MOD_PATH]})
+    monkeypatch.syspath_prepend(TEST_MOD_PATH)
+
+    libs = hookutils.collect_dynamic_libs(TEST_MOD)
+    src = sorted(os.path.basename(item[0]) for item in libs)
+
+    assert src == ['dynamiclib.dll', 'dynamiclib.dylib', 'pyextension.so']
+
+
 # An ImportError should be raised if the module is not found.
 def test_get_module_file_attribute_non_exist_module():
     with pytest.raises(ImportError):

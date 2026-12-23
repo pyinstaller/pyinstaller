@@ -1,0 +1,2 @@
+Collect shared libraries whose names do not start with ``lib`` in
+``collect_dynamic_libs``, and include versioned ``.so`` files.
