@@ -27,10 +27,12 @@ import pytest
 
 from PyInstaller import compat
 
-# All tests here require `pkgutil.get_loader()`, which was deprecated in python 3.12 and removed in 3.14.
-pytestmark = pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
+# The first group of tests exercises the loader methods through the legacy `pkgutil.get_loader()` API,
+# which was deprecated in python 3.12 and removed in 3.14; each of them is skipped on python >= 3.14.
+# See the NOTE before the second group for the removal criteria.
 
 
+@pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 def test_pep302_loader_builtin(pyi_builder):
     pyi_builder.test_source(
         """
@@ -45,6 +47,7 @@ def test_pep302_loader_builtin(pyi_builder):
     )
 
 
+@pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 def test_pep302_loader_frozen_module(pyi_builder):
     pyi_builder.test_source(
         """
@@ -61,6 +64,7 @@ def test_pep302_loader_frozen_module(pyi_builder):
     )
 
 
+@pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 def test_pep302_loader_frozen_package(pyi_builder):
     pyi_builder.test_source(
         """
@@ -77,6 +81,7 @@ def test_pep302_loader_frozen_package(pyi_builder):
     )
 
 
+@pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 def test_pep302_loader_frozen_submodule(pyi_builder):
     pyi_builder.test_source(
         """
@@ -93,12 +98,98 @@ def test_pep302_loader_frozen_submodule(pyi_builder):
     )
 
 
+@pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 def test_pep302_loader_cextension(pyi_builder):
     pyi_builder.test_source(
         """
         mod = '_sqlite3'
         import pkgutil
         ldr = pkgutil.get_loader(mod)
+        assert ldr
+        assert ldr.is_package(mod) == False
+        assert ldr.get_code(mod) is None
+        assert ldr.get_source(mod) is None
+        # Import at the very end, just to get the module frozen.
+        import sqlite3
+        """
+    )
+
+
+# NOTE: The tests above exercise the PEP-302 "Optional Extensions to the Importer Protocol" methods through the
+# legacy `pkgutil.get_loader()` API, which was deprecated in python 3.12 and removed in 3.14, and is still
+# depended on by some packages on the Pythons <= 3.13 that PyInstaller currently supports. Keep them until support
+# for Python <= 3.13 is dropped — at that point, the oldest supported Python (3.14+) no longer provides the
+# `pkgutil.get_loader()` machinery, and only their importlib-based counterparts below remain.
+
+
+def test_pep302_importlib_loader_builtin(pyi_builder):
+    pyi_builder.test_source(
+        """
+        mod = 'sys'
+        import importlib.util
+        ldr = importlib.util.find_spec(mod).loader
+        assert ldr
+        assert ldr.is_package(mod) == False
+        assert ldr.get_code(mod) is None
+        assert ldr.get_source(mod) is None
+        """
+    )
+
+
+def test_pep302_importlib_loader_frozen_module(pyi_builder):
+    pyi_builder.test_source(
+        """
+        mod = 'compileall'
+        import importlib.util
+        ldr = importlib.util.find_spec(mod).loader
+        assert ldr
+        assert ldr.is_package(mod) == False
+        assert ldr.get_code(mod) is not None
+        assert ldr.get_source(mod) is None
+        # Import at the very end, just to get the module frozen.
+        import compileall
+        """
+    )
+
+
+def test_pep302_importlib_loader_frozen_package(pyi_builder):
+    pyi_builder.test_source(
+        """
+        mod = 'json'
+        import importlib.util
+        ldr = importlib.util.find_spec(mod).loader
+        assert ldr
+        assert ldr.is_package(mod) == True
+        assert ldr.get_code(mod) is not None
+        assert ldr.get_source(mod) is None
+        # Import at the very end, just to get the module frozen.
+        import json
+        """
+    )
+
+
+def test_pep302_importlib_loader_frozen_submodule(pyi_builder):
+    pyi_builder.test_source(
+        """
+        mod = 'json.encoder'
+        import importlib.util
+        ldr = importlib.util.find_spec(mod).loader
+        assert ldr
+        assert ldr.is_package(mod) == False
+        assert ldr.get_code(mod) is not None
+        assert ldr.get_source(mod) is None
+        # Import at the very end, just to get the module frozen.
+        import json.encoder
+        """
+    )
+
+
+def test_pep302_importlib_loader_cextension(pyi_builder):
+    pyi_builder.test_source(
+        """
+        mod = '_sqlite3'
+        import importlib.util
+        ldr = importlib.util.find_spec(mod).loader
         assert ldr
         assert ldr.is_package(mod) == False
         assert ldr.get_code(mod) is None
