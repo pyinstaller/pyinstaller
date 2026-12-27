@@ -41,7 +41,7 @@ PyQt5==5.15.13
 PyQt3D==5.15.8
 PyQtChart==5.15.8
 PyQtDataVisualization==5.15.7
-PyQtNetworkAuth==5.15.6
+PyQtNetworkAuth==5.15.7
 PyQtPurchasing==5.15.6
 QScintilla==2.14.1
 PyQtWebEngine==5.15.7
