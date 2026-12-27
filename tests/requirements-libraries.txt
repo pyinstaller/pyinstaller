@@ -39,7 +39,7 @@ PySide6-WebEngine==6.12.1.140; python_version >= "3.10"
 PyQt5-sip==12.20.2; python_version >= "3.10"
 PyQt5==5.15.13
 PyQt3D==5.15.8
-PyQtChart==5.15.7
+PyQtChart==5.15.8
 PyQtDataVisualization==5.15.6
 PyQtNetworkAuth==5.15.6
 PyQtPurchasing==5.15.6
