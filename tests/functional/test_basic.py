@@ -856,8 +856,8 @@ def test_spec_options(pyi_builder_spec, spec_dir, capsys):
     p = subprocess.run([exe], stdout=subprocess.PIPE, encoding="utf-8")
     assert p.stdout == "Available dependencies: email gzip\n"
 
-    # The spec file's argparse parse raises SystemExit (argparse --help exits with 0, unrecognized arguments exits
-    # with 2); the exception now propagates out of pyi_main.run() through the builder fixture, so expect it here.
+    # The spec file's argparse parser raises SystemExit (--help exits with 0, unrecognized arguments exits with 2),
+    # which propagates out of pyi_main.run() through the builder fixture.
     capsys.readouterr()
     with pytest.raises(SystemExit) as exc_info:
         pyi_builder_spec.test_spec(spec_dir / "pyi_spec_options.spec", pyi_args=["--", "--help"])

@@ -20,13 +20,12 @@ import sys
 
 import pytest
 
-from PyInstaller.compat import is_darwin, is_win
-
 # Make the checked-out PyInstaller importable even when it is not installed (the repository root is the parent of
 # this directory).
 _ROOT_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.append(_ROOT_DIR)
 
+from PyInstaller.compat import is_darwin, is_win  # noqa: E402
 # Bring the harness fixtures and hooks into this file.
 from PyInstaller.utils.conftest import *  # noqa: F401, F403, E402
 

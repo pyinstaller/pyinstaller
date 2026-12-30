@@ -245,10 +245,6 @@ def test_manifest_default_manifest_uac_admin_and_uiaccess(xmlctx):
 # The manifest also contains a `dpiAwareness` setting, which should be preserved (the old PyInstaller < 6.0 manifest
 # handling code had no notion of this element, so it ended up striping it away).
 def test_manifest_custom_manifest_no_trust_info(xmlctx):
-    # Template that has no <trustInfo> element, which we need to add to store the uac_admin and uac_uiaccess
-    # settings (even if left at default). The manifest also contains a `dpiAwareness` setting, which should be
-    # preserved (the old PyInstaller < 6.0 manifest handling code had no notion of this element, so it ended up
-    # striping it away).
     _MANIFEST_XML = _custom_manifest_xml(
         _COMPATIBILITY_XML,
         _WINDOWS_SETTINGS_XML,
@@ -297,7 +293,6 @@ def test_manifest_custom_manifest_no_trust_info(xmlctx):
 # Generate application manifest from template that has no dependent assembly for MS Common Controls, which we need to
 # add.
 def test_manifest_custom_manifest_no_ms_common_controls(xmlctx):
-    # Template that has no dependent assembly for MS Common Controls, which we need to add.
     _MANIFEST_XML = _custom_manifest_xml(
         _TRUST_INFO_XML,
         _COMPATIBILITY_XML,
@@ -340,7 +335,6 @@ def test_manifest_custom_manifest_no_ms_common_controls(xmlctx):
 # Generate application manifest from template that has dependent assembly for MS Common Controls, but its attributes
 # differ from our defaults.
 def test_manifest_custom_manifest_different_ms_common_controls(xmlctx):
-    # Template that has dependent assembly for MS Common Controls, but its attributes differ from our defaults.
     _MANIFEST_XML = _custom_manifest_xml(
         _TRUST_INFO_XML,
         _COMPATIBILITY_XML,
@@ -384,9 +378,6 @@ def test_manifest_custom_manifest_different_ms_common_controls(xmlctx):
 # Controls. This is essentially the same as `test_manifest_custom_manifest_no_ms_common_controls`, but we should not
 # touch the existing dependent assembly.
 def test_manifest_custom_manifest_no_ms_common_controls_with_custom_dependency(xmlctx):
-    # Template that has dependent assembly for a custom library, but not for MS Common Controls. This is
-    # essentially the same as `test_manifest_custom_manifest_no_ms_common_controls`, but we should not touch the
-    # existing dependent assembly.
     _MANIFEST_XML = _custom_manifest_xml(
         _TRUST_INFO_XML,
         _COMPATIBILITY_XML,

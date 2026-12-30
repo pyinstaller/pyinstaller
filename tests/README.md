@@ -18,7 +18,7 @@ Install PyInstaller in development mode, then pick a set of test requirements:
 pip install -e .
 
 # Base test tools only (fast; functional tests that need 3rd-party libraries skip):
-pip install -r tests/requirements-base.txt
+pip install -r tests/requirements-tools.txt
 
 # For the full test suite, also install the library requirements:
 pip install -r tests/requirements-libraries.txt
@@ -31,9 +31,7 @@ The requirements files are layered:
   for heavier packages may not be available yet.
 - `requirements-tools.txt` — base requirements plus packages needed by some basic tests.
 - `requirements-libraries.txt` — the full set of third-party libraries exercised by the
-  functional tests. Most entries are exactly pinned and updated by the pyup bot; a few
-  packages that only some test environments can use are deliberately left unpinned with a
-  lower bound.
+  functional tests. Entries are pinned and updated by the pyup bot.
 
 Running the Tests
 -----------------
@@ -92,8 +90,8 @@ The `functional` tests share a common set of fixtures; the harness machinery liv
   `pyi_builder.test_source(...)` instead; the generated script file is named after the test.
 - `modules/` — importable helper packages, put on the build's module search path by the
   builder itself.
-- `data/<test function name>/` — data files, copied to the build directory by the `data_dir`
-  fixture, which copies the directory matching the name of the test function.
+- `data/<test name>/` — data files, copied to the build directory by the `data_dir`
+  fixture, which strips the leading `test_` from the test function name to locate the directory.
 - `specs/` — .spec files referenced by `pyi_builder_spec.test_spec()`.
 - `logs/` — reference `.toc` archives. If a `<exe name>.toc` file exists for the executable
   that a test produced, the contents of the frozen application are compared against it.
@@ -102,8 +100,8 @@ Continuous Integration (CI)
 ---------------------------
 
 Continuous integration (see `.github/workflows/ci.yml`) exercises all tests for all
-platforms officially supported by PyInstaller: Windows, macOS, and GNU/Linux (including
-musl-based distributions, Cygwin, and AppImage packaging).
+platforms officially supported by PyInstaller: Windows (including MSYS2 and Cygwin), macOS,
+GNU/Linux (including musl/Alpine and AppImage packaging), and additional Unix-like platforms.
 
 Jobs that install `requirements-libraries.txt` run the extensive suite; the remaining jobs
 run the base suite only, where library-dependent tests skip automatically. All test

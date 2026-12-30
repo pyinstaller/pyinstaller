@@ -485,8 +485,6 @@ class AppBuilder:
         Run building of test script.
 
         :param args: additional CLI options for PyInstaller.
-
-        Return True if build succeeded False otherwise.
         """
         if self._is_spec:
             default_args = [
