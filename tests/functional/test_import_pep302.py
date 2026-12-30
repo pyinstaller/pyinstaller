@@ -27,7 +27,10 @@ import pytest
 
 from PyInstaller import compat
 
-# All tests here require `pkgutil.get_loader()`, which was deprecated in python 3.12 and removed in 3.14.
+# All tests here exercise the PEP-302 "Optional Extensions to the Importer Protocol" methods through the legacy
+# `pkgutil.get_loader()` API, which was deprecated in python 3.12 and removed in 3.14, and is still depended on by
+# some packages on python <= 3.13. Keep this file until support for python <= 3.13 is dropped - at that point, only
+# the `importlib.util.find_spec()`-based counterparts in `test_import_pep302_importlib.py` remain.
 pytestmark = pytest.mark.skipif(compat.is_py314, reason="pkgutil.get_loader() was removed in python >= 3.14.")
 
 

@@ -11,12 +11,7 @@
 #
 # Tests for stdlib `inspect` module.
 
-import pathlib
-
 import pytest
-
-# Directory with testing modules used in some tests.
-_MODULES_DIR = pathlib.Path(__file__).parent / 'modules'
 
 
 def _patch_collection_mode(monkeypatch, module_name):
@@ -35,8 +30,8 @@ def _patch_collection_mode(monkeypatch, module_name):
 
 # Test that we can retrieve source for a module that was collected both into PYZ archive and as a source .py file.
 @pytest.mark.parametrize('module_name', ['mypackage', 'mypackage.mod_a'], ids=['package', 'submodule'])
-def test_inspect_getsource(pyi_builder, module_name, monkeypatch):
-    pathex = _MODULES_DIR / 'pyi_inspect_getsource'
+def test_inspect_getsource(pyi_builder, module_name, monkeypatch, modules_dir):
+    pathex = modules_dir / 'pyi_inspect_getsource'
     _patch_collection_mode(monkeypatch, 'mypackage')
     pyi_builder.test_source(
         f"""
@@ -100,8 +95,8 @@ def test_inspect_getsource_class_method_from_base_library_module(pyi_builder, mo
 
 
 # Similar to `test_inspect_getsource`, except that we are retrieving source for a function within the module.
-def test_inspect_getsource_function(pyi_builder, monkeypatch):
-    pathex = _MODULES_DIR / 'pyi_inspect_getsource'
+def test_inspect_getsource_function(pyi_builder, monkeypatch, modules_dir):
+    pathex = modules_dir / 'pyi_inspect_getsource'
     _patch_collection_mode(monkeypatch, 'mypackage')
     pyi_builder.test_source(
         """
@@ -129,8 +124,8 @@ def test_inspect_getsource_function(pyi_builder, monkeypatch):
 
 # Test inspect.getmodule() on stack-frames obtained by inspect.stack(). Reproduces the issue reported by #5963 while
 # expanding the test to cover a package and its submodule in addition to the __main__ module.
-def test_inspect_getmodule_from_stackframes(pyi_builder):
-    pathex = _MODULES_DIR / 'pyi_inspect_getmodule_from_stackframes'
+def test_inspect_getmodule_from_stackframes(pyi_builder, modules_dir):
+    pathex = modules_dir / 'pyi_inspect_getmodule_from_stackframes'
     # NOTE: run_from_path MUST be True, otherwise cwd + rel_path coincides with sys._MEIPASS + rel_path and masks the
     # path resolving issue in onedir builds.
     pyi_builder.test_source(
